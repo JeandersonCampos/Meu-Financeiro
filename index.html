@@ -49,6 +49,7 @@ input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-ra
 .acts button{flex:1;padding:12px;border-radius:10px;border:1px solid var(--line);background:none}
 .acts .ok{background:var(--pri);color:var(--onpri);border-color:var(--pri);font-weight:600}
 .acts .del{color:var(--out)}
+#abrindo{text-align:center;margin:12vh auto 0;color:var(--mut)}
 #login{max-width:380px;margin:12vh auto 0;padding:0 20px}
 #login h1{font-size:1.6rem;margin:0 0 14px}
 #login p{color:var(--mut);margin:0 0 12px}
@@ -102,7 +103,8 @@ body.oculto .hero .big.num{filter:blur(11px)}
 </head>
 <body>
 
-<section id="login">
+<p id="abrindo" class="rodape" role="status">Abrindo o Meu Financeiro…</p>
+<section id="login" hidden>
   <img src="logo.svg" alt="" width="72" height="72" style="border-radius:18px;margin-bottom:14px;display:block">
   <h1>Meu Financeiro</h1>
   <form id="fl">
@@ -1619,6 +1621,7 @@ iconizar();
   let session = null, semRede = false;
   try { const r = await sb.auth.getSession(); session = r.data.session; semRede = !session && !!r.error && ehRede(r.error); } catch { semRede = true; }
   const salvo = localStorage.getItem('cf_uid');
+  $('#abrindo').hidden = true;
   if (session) { entrar(session.user); if (RECUP) abrirSenha(true); }
   else if ((!navigator.onLine || semRede) && salvo) entrar({ id: salvo });   // sem internet: usa os dados guardados no aparelho
   else { sair(); if (!navigator.onLine) { $('#msg').style.color = ''; $('#msg').textContent = 'Sem internet. Para entrar neste aparelho pela primeira vez é preciso estar conectado.'; } }
