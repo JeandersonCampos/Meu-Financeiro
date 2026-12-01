@@ -502,7 +502,21 @@ async function flush(manual = false) {
     // 2) lançamentos novos ou alterados (agrupados por colunas iguais, para não apagar dados sem querer)
     if (!parar()) {
       const grupos = {};
-      for (const r of pend()) (grupos[Object.keys(r).sort().join()] ??= []).push(r);
+      for (const r of pend()) {
+        if (r.tipo != null && r.data != null && r.valor_centavos != null) {
+          (grupos[Object.keys(r).sort().join()] ??= []).push(r);
+          continue;
+        }
+        const { id, ...alteracoes } = r;
+        const { data, error } = await sb.from('lancamentos').update(alteracoes).eq('id', id).select('id');
+        if (error && (ehRede(error) || ehAuth(error))) { problema = error; break; }
+        if (error || !data?.length) {
+          problema ||= error || new Error('O lançamento pendente não foi encontrado no servidor.');
+          continue;
+        }
+        setPend(pend().filter(x => x.id !== id || JSON.stringify(x) !== JSON.stringify(r)));
+        enviados++;
+      }
       for (const g of Object.values(grupos)) {
         for (let i = 0; i < g.length && !parar(); i += 200) {
           const lote = g.slice(i, i + 200), { error } = await sb.from('lancamentos').upsert(lote);
