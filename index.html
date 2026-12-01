@@ -87,8 +87,6 @@ input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-ra
 dialog h2{display:flex;align-items:center;gap:8px}
 .ck{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:.95rem}
 .ck input{width:20px;height:20px;flex:none}
-#google{display:block;width:100%;margin-top:10px;padding:12px;border-radius:10px;border:1px solid var(--line);background:none;font-weight:600}
-#login #google-ajuda{margin:8px 0 0;text-align:center;font-size:.85rem}
 .esq{display:block;margin:14px auto 0;border:0;background:none;color:var(--pri);text-decoration:underline;font-size:.9rem}
 #login .rodape{margin:34px 0 0;text-align:center;color:var(--mut);font-size:.8rem}
 :root{--warnbg:#8a5a00;--onwarn:#fff}
@@ -113,8 +111,6 @@ body.oculto .hero .big.num{filter:blur(11px)}
     <label for="em">E-mail</label><input id="em" type="email" autocomplete="email" required>
     <label for="pw">Senha (mínimo 6 caracteres)</label><div class="senhabox"><input id="pw" type="password" autocomplete="current-password" minlength="6" required><button type="button" class="ver" data-alvo="pw" aria-label="Mostrar senha"></button></div>
     <div class="acts"><button type="button" id="cad">Criar conta</button><button class="ok">Entrar</button></div>
-    <button type="button" id="google" aria-describedby="google-ajuda">Continuar com Google</button>
-    <p id="google-ajuda">Use sua conta Google para criar uma conta ou entrar na sua conta existente.</p>
     <button type="button" class="esq" id="esq">Esqueci minha senha</button>
     <div id="msg" role="alert"></div>
   </form>
@@ -1527,29 +1523,6 @@ async function auth(criar) {
   else $('#msg').textContent = 'Conta criada. Confirme pelo e-mail que enviamos e depois toque em Entrar.';
 }
 
-async function entrarComGoogle() {
-  const botao = $('#google'), msg = $('#msg');
-  msg.style.color = '';
-  if (!navigator.onLine) {
-    msg.textContent = 'Conecte-se à internet para entrar com o Google.';
-    return;
-  }
-  botao.disabled = true;
-  msg.textContent = '';
-  try {
-    const { error } = await sb.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: location.origin + location.pathname }
-    });
-    if (error) throw error;
-  } catch {
-    msg.textContent = 'Não foi possível iniciar o login com o Google. Tente novamente.';
-  } finally {
-    botao.disabled = false;
-  }
-}
-
-$('#google').onclick = entrarComGoogle;
 $('#esq').onclick = esqueciSenha;
 $('#bsenha').onclick = () => abrirSenha(false);
 $('#snc').onclick = () => $('#dsn').close();
