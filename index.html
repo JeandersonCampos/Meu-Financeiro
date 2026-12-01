@@ -165,7 +165,6 @@ body.oculto .hero .big.num{filter:blur(11px)}
     <button class="ac" id="bcart"><span class="ib" data-i="card" data-s="22"></span>Cartões</button>
     <button class="ac" id="bcat2"><span class="ib" data-i="tag" data-s="22"></span>Categorias</button>
     <button class="ac" id="bbk"><span class="ib" data-i="backup" data-s="22"></span>Backup</button>
-    <button class="ac" id="bsenha"><span class="ib" data-i="key" data-s="22"></span>Senha</button>
   </div>
   <button class="link" id="orcl" hidden style="margin:0 0 6px;text-decoration:none;color:var(--out);font-size:.9rem;text-align:left"></button>
   <p id="fatl" class="num" style="margin:0 0 12px;font-size:.9rem;color:var(--mut)" hidden></p>
@@ -196,6 +195,7 @@ body.oculto .hero .big.num{filter:blur(11px)}
   <p>Peça a digital ou outro método de desbloqueio do aparelho ao abrir o app com a sessão salva.</p>
   <div class="acts"><button type="button" id="config-bloqueio">Ativar desbloqueio do aparelho</button></div>
   <p id="config-msg" role="status" hidden></p>
+  <div class="acts"><button type="button" id="bsenha"><span data-i="key" data-s="18"></span>Alterar senha</button></div>
   <form method="dialog" class="acts"><button class="ok">Fechar</button></form>
 </dialog>
 
@@ -1561,7 +1561,10 @@ async function auth(criar) {
 }
 
 $('#esq').onclick = esqueciSenha;
-$('#bsenha').onclick = () => abrirSenha(false);
+$('#bsenha').onclick = () => {
+  $('#dconfig').close();
+  abrirSenha(false);
+};
 $('#snc').onclick = () => $('#dsn').close();
 $('#fsn').onsubmit = salvarSenha;
 $('#fl').onsubmit = e => { e.preventDefault(); auth(false); };
