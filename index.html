@@ -9,13 +9,14 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#1f4d3f">
 <style>
-:root{--bg:#eef1ee;--card:#fff;--ink:#14231f;--mut:#5d6b66;--line:#d9dfdb;--in:#1b7a57;--out:#bf3f2b;--pri:#1f4d3f;--onpri:#fff;--warn:#b7791f}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1714;--card:#18231f;--ink:#e8efeb;--mut:#93a39c;--line:#2a3a34;--in:#4cc38f;--out:#ff8a73;--pri:#4cc38f;--onpri:#0f1714;--warn:#e0b44c}}
-:root[data-tema="claro"]{color-scheme:light;--bg:#eef1ee;--card:#fff;--ink:#14231f;--mut:#5d6b66;--line:#d9dfdb;--in:#1b7a57;--out:#bf3f2b;--pri:#1f4d3f;--onpri:#fff;--warn:#956013}
-:root[data-tema="escuro"]{color-scheme:dark;--bg:#0f1714;--card:#18231f;--ink:#e8efeb;--mut:#93a39c;--line:#2a3a34;--in:#4cc38f;--out:#ff8a73;--pri:#4cc38f;--onpri:#0f1714;--warn:#e0b44c}
-:root[data-tema="oceano"]{color-scheme:light;--bg:#edf4fa;--card:#fff;--ink:#102d44;--mut:#466276;--line:#cbdbe7;--in:#146858;--out:#aa3634;--pri:#145887;--onpri:#fff;--warn:#905c12}
-:root[data-tema="ameixa"]{color-scheme:dark;--bg:#211a2b;--card:#30243c;--ink:#f6effa;--mut:#c6b5d1;--line:#51425d;--in:#82d7ac;--out:#ffa19e;--pri:#dab5f5;--onpri:#271635;--warn:#f1ca80}
+:root{--bg:#eef1ee;--card:#fff;--ink:#14231f;--mut:#5d6b66;--line:#d9dfdb;--in:#1b7a57;--out:#bf3f2b;--pri:#1f4d3f;--onpri:#fff;--warn:#b7791f;--tint:#e3eee9;--warnbg:#8a5a00;--onwarn:#fff;--hero-start:#267052;--hero-end:#173f33;--hero-loss:#ffb4a6}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1714;--card:#18231f;--ink:#e8efeb;--mut:#93a39c;--line:#2a3a34;--in:#4cc38f;--out:#ff8a73;--pri:#4cc38f;--onpri:#0f1714;--warn:#e0b44c;--tint:#22372f;--warnbg:#e0b44c;--onwarn:#1b1b1b;--hero-start:#244b3e;--hero-end:#132a23;--hero-loss:#ffb4a6}}
+:root[data-tema="claro"]{color-scheme:light;--bg:#eef1ee;--card:#fff;--ink:#14231f;--mut:#5d6b66;--line:#d9dfdb;--in:#1b7a57;--out:#bf3f2b;--pri:#1f4d3f;--onpri:#fff;--warn:#956013;--tint:#e3eee9;--warnbg:#8a5a00;--onwarn:#fff;--hero-start:#267052;--hero-end:#173f33;--hero-loss:#ffb4a6}
+:root[data-tema="escuro"]{color-scheme:dark;--bg:#0f1714;--card:#18231f;--ink:#e8efeb;--mut:#93a39c;--line:#2a3a34;--in:#4cc38f;--out:#ff8a73;--pri:#4cc38f;--onpri:#0f1714;--warn:#e0b44c;--tint:#22372f;--warnbg:#e0b44c;--onwarn:#1b1b1b;--hero-start:#244b3e;--hero-end:#132a23;--hero-loss:#ffb4a6}
+:root[data-tema="oceano"]{color-scheme:light;--bg:#edf4fa;--card:#fff;--ink:#102d44;--mut:#466276;--line:#cbdbe7;--in:#146858;--out:#aa3634;--pri:#145887;--onpri:#fff;--warn:#905c12;--tint:#d9eaf6;--warnbg:#80500d;--onwarn:#fff;--hero-start:#17618f;--hero-end:#103957;--hero-loss:#ffb4a6}
+:root[data-tema="ameixa"]{color-scheme:dark;--bg:#211a2b;--card:#30243c;--ink:#f6effa;--mut:#c6b5d1;--line:#51425d;--in:#82d7ac;--out:#ffa19e;--pri:#dab5f5;--onpri:#271635;--warn:#f1ca80;--tint:#483657;--warnbg:#f1ca80;--onwarn:#271635;--hero-start:#65447d;--hero-end:#3a284c;--hero-loss:#ffc0b8}
 *{box-sizing:border-box}
+:root{accent-color:var(--pri)}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-top:env(safe-area-inset-top)}
 main{max-width:640px;margin:0 auto;padding:12px 16px calc(96px + env(safe-area-inset-bottom))}
@@ -61,8 +62,6 @@ input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-ra
 #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.9rem;max-width:90vw;display:none}
 .sair{border:0;background:none;color:var(--mut);margin-top:24px;text-decoration:underline}
 
-:root{--tint:#e3eee9}
-@media(prefers-color-scheme:dark){:root{--tint:#22372f}}
 .i{flex:none}
 [data-i]{display:inline-flex;align-items:center;vertical-align:middle}
 .topo{display:flex;align-items:center;gap:10px;padding:2px 2px 8px}
@@ -74,9 +73,9 @@ input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-ra
 #bloqueio p,#dconfig p{font-size:.9rem;color:var(--mut)}
 #bloqueio .acts{flex-wrap:wrap}
 #bloqueio .acts button{flex-basis:100%}
-.hero{background:linear-gradient(135deg,#2a7a5c,#173f33);color:#fff;border-radius:18px;padding:18px 18px 16px;margin:6px 0 12px;box-shadow:0 6px 18px rgba(23,63,51,.25)}
+.hero{background:linear-gradient(135deg,var(--hero-start),var(--hero-end));color:#fff;border-radius:18px;padding:18px 18px 16px;margin:6px 0 12px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
 .hero small{color:rgba(255,255,255,.78)}
-.hero .big.out{color:#ffb4a6}
+.hero .big.out{color:var(--hero-loss)}
 .duo small{display:flex;align-items:center;gap:6px}
 .duo small [data-i]{color:var(--mut)}
 .acoes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 14px}
@@ -99,8 +98,6 @@ dialog h2{display:flex;align-items:center;gap:8px}
 .ck input{width:20px;height:20px;flex:none}
 .esq{display:block;margin:14px auto 0;border:0;background:none;color:var(--pri);text-decoration:underline;font-size:.9rem}
 #login .rodape{margin:34px 0 0;text-align:center;color:var(--mut);font-size:.8rem}
-:root{--warnbg:#8a5a00;--onwarn:#fff}
-@media(prefers-color-scheme:dark){:root{--warnbg:#e0b44c;--onwarn:#1b1b1b}}
 .offb{display:block;width:100%;margin:0 0 8px;padding:9px 12px;border:0;border-radius:10px;background:var(--warnbg);color:var(--onwarn);font-size:.85rem;text-align:left}
 .senhabox{position:relative}
 .senhabox input{padding-right:46px}
@@ -344,7 +341,7 @@ const SUPABASE_KEY = 'sb_publishable_vlKDTMprWAuuOjk-k-cVXg_ifGFNhgH';
 // Mostra o erro na tela (em vez de página em branco)
 function erro(m) {
   let e = document.getElementById('erro');
-  if (!e) { e = document.createElement('div'); e.id = 'erro'; e.style.cssText = 'margin:16px;padding:14px;border:2px solid #bf3f2b;border-radius:10px;background:#fff;color:#14231f;font:15px/1.4 system-ui'; document.body.prepend(e); }
+  if (!e) { e = document.createElement('div'); e.id = 'erro'; e.style.cssText = 'margin:16px;padding:14px;border:2px solid var(--out);border-radius:10px;background:var(--card);color:var(--ink);font:15px/1.4 system-ui'; document.body.prepend(e); }
   e.textContent = 'Erro: ' + m;
 }
 let parou = false;
