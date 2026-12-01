@@ -565,7 +565,7 @@ function render() {
   const TA = todas(), T = TA.filter(l => !l.cartao_id), ini = mes + '-01';
   const base = contas.reduce((s, c) => s + c.saldo_inicial_centavos, 0);
   const ant = base + val(T, l => l.status === 'pago' && l.data < ini);
-  const M = T.filter(l => l.data.startsWith(mes)), ML = (flt.todos ? TA : TA.filter(l => l.data.startsWith(mes))).filter(passa).sort((a, b) => b.data.localeCompare(a.data));
+  const M = T.filter(l => l.data.startsWith(mes)), ML = (flt.todos ? TA : TA.filter(l => l.data.startsWith(mes))).filter(passa).sort((a, b) => a.data.localeCompare(b.data));
   const e = soma(M, l => l.tipo === 'entrada'), s = soma(M, l => l.tipo === 'saida');
   const ar = soma(M, l => l.tipo === 'entrada' && l.status !== 'pago'), ap = soma(M, l => l.tipo === 'saida' && l.status !== 'pago');
   const real = ant + val(M, l => l.status === 'pago'), prev = real + ar - ap;
@@ -589,7 +589,7 @@ function render() {
   document.querySelectorAll('.chips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.ft === flt.tipo));
   const nf = nFiltros(), em = $('#fcount'); em.hidden = !nf; em.textContent = nf;
   const filtrando = !!(flt.q || flt.tipo || nf), fi = $('#finfo'); fi.hidden = !filtrando;
-  if (filtrando) fi.textContent = ML.length + (ML.length === 1 ? ' lançamento' : ' lançamentos') + (flt.todos ? ' em todos os meses' : ' neste mês') + ' com os filtros atuais' + (ML.length > 300 ? ' (mostrando os 300 mais recentes)' : '') + '.';
+  if (filtrando) fi.textContent = ML.length + (ML.length === 1 ? ' lançamento' : ' lançamentos') + (flt.todos ? ' em todos os meses' : ' neste mês') + ' com os filtros atuais' + (ML.length > 300 ? ' (mostrando os primeiros 300 por data)' : '') + '.';
   const nome = id => cats.find(c => c.id === id)?.nome || 'Sem categoria';
   const box = $('#lista'); box.textContent = '';
   if (!ML.length) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = filtrando ? 'Nenhum lançamento encontrado com esses filtros.' : 'Nenhum lançamento neste mês. Toque em + para registrar o primeiro.'; box.append(d); return; }
