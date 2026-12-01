@@ -1510,7 +1510,7 @@ async function entrar(user) {
   await flush(); await Promise.all([loadCats(), loadContas(), loadCartoes(), loadOrcs(), loadMetas()]); await loadLans(); gerarFixos(); tempoReal(); lembrarBackup();
 }
 
-function sair() { $('#app').hidden = true; $('#novo').hidden = true; $('#login').hidden = false; }
+function sair() { $('#app').hidden = true; $('#novo').hidden = true; $('#bloqueio').hidden = true; $('#login').hidden = false; }
 
 async function esqueciSenha() {
   const m = $('#msg'), em = $('#em'), email = em.value.trim();
@@ -1771,23 +1771,43 @@ $('#config-bloqueio').onclick = async ({ currentTarget: botao }) => {
   }
 };
 
-function abrirComBloqueio(user) {
+let solicitarDesbloqueio = () => {};
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (uid && !$('#app').hidden && credencialBloqueio(uid)) abrirComBloqueio({ id: uid }, true);
+  } else solicitarDesbloqueio();
+});
+
+function abrirComBloqueio(user, retomar = false) {
   const salva = credencialBloqueio(user.id);
   if (!salva) return entrar(user);
   const tela = $('#bloqueio'), botao = $('#desbloquear'), sairBloqueio = $('#bloqueio-sair');
+  const msg = $('#bloqueio-msg');
+  let solicitou = false;
+  $('#app').hidden = $('#novo').hidden = true;
+  document.querySelectorAll('dialog[open]').forEach(dlg => dlg.close());
+  msg.textContent = 'Confirme sua identidade com o desbloqueio do aparelho.';
   tela.hidden = false;
   botao.onclick = async () => {
+    if (tela.hidden || botao.disabled) return;
+    solicitou = true;
     botao.disabled = sairBloqueio.disabled = true;
     try {
       if (!await verificaBloqueio(salva)) throw new Error('Credencial inválida.');
+      if (tela.hidden) return;
       tela.hidden = true;
-      entrar(user);
+      if (retomar) $('#app').hidden = $('#novo').hidden = false;
+      else entrar(user);
     } catch {
-      $('#bloqueio-msg').textContent = 'Não foi possível desbloquear. Tente novamente ou entre com e-mail e senha.';
+      msg.textContent = 'Toque em Desbloquear para confirmar sua identidade ou entre com e-mail e senha.';
     } finally {
       botao.disabled = sairBloqueio.disabled = false;
     }
   };
+  solicitarDesbloqueio = () => {
+    if (!document.hidden && !tela.hidden && !solicitou) botao.onclick();
+  };
+  solicitarDesbloqueio();
   sairBloqueio.onclick = async () => {
     botao.disabled = sairBloqueio.disabled = true;
     try {
