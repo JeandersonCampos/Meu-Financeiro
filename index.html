@@ -65,7 +65,9 @@ input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-ra
 .i{flex:none}
 [data-i]{display:inline-flex;align-items:center;vertical-align:middle}
 .topo{display:flex;align-items:center;gap:10px;padding:2px 2px 8px}
-.topo img{width:34px;height:34px;border-radius:9px;display:block}
+.logo-tema{display:block}
+.topo .logo-tema{width:34px;height:34px;flex:none}
+#login .logo-tema{margin-bottom:14px}
 .topo b{font-size:1.05rem;letter-spacing:-.01em}
 #config{margin-left:auto;flex:none;display:grid;place-items:center;color:var(--pri)}
 #bloqueio{max-width:380px;margin:12vh auto 0;padding:0 20px}
@@ -109,10 +111,27 @@ body.oculto .hero .big.num{filter:blur(11px)}
 </style>
 </head>
 <body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <defs>
+    <linearGradient id="logo-gradiente" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="var(--hero-start)"/>
+      <stop offset="1" stop-color="var(--hero-end)"/>
+    </linearGradient>
+    <symbol id="logo-tema" viewBox="0 0 512 512">
+      <rect width="512" height="512" rx="116" fill="url(#logo-gradiente)"/>
+      <rect x="96" y="398" width="320" height="10" rx="5" fill="#fff" fill-opacity=".35"/>
+      <rect x="120" y="292" width="72" height="96" rx="16" fill="#fff" fill-opacity=".92"/>
+      <rect x="220" y="232" width="72" height="156" rx="16" fill="#fff" fill-opacity=".92"/>
+      <rect x="320" y="164" width="72" height="224" rx="16" fill="#fff"/>
+      <circle cx="384" cy="126" r="46" fill="#f6c453"/>
+      <circle cx="384" cy="126" r="30" fill="none" stroke="#e3a72f" stroke-width="6"/>
+    </symbol>
+  </defs>
+</svg>
 
 <p id="abrindo" class="rodape" role="status">Abrindo o Meu Financeiro…</p>
 <section id="login" hidden>
-  <img src="logo.svg" alt="" width="72" height="72" style="border-radius:18px;margin-bottom:14px;display:block">
+  <svg class="logo-tema" width="72" height="72" aria-hidden="true" focusable="false"><use href="#logo-tema"/></svg>
   <h1>Meu Financeiro</h1>
   <form id="fl">
     <label for="em">E-mail</label><input id="em" type="email" autocomplete="email" required>
@@ -134,7 +153,7 @@ body.oculto .hero .big.num{filter:blur(11px)}
 </section>
 
 <main id="app" hidden>
-  <div class="topo"><img src="logo.svg" alt=""><b>Meu Financeiro</b><button type="button" class="ic" id="config" aria-label="Configurações" aria-haspopup="dialog"><span data-i="gear" data-s="23"></span></button></div>
+  <div class="topo"><svg class="logo-tema" width="34" height="34" aria-hidden="true" focusable="false"><use href="#logo-tema"/></svg><b>Meu Financeiro</b><button type="button" class="ic" id="config" aria-label="Configurações" aria-haspopup="dialog"><span data-i="gear" data-s="23"></span></button></div>
   <button id="offb" type="button" class="offb" hidden></button>
   <div class="nav">
     <button class="ic" id="ant" aria-label="Mês anterior"><span data-i="chevL" data-s="22"></span></button>
