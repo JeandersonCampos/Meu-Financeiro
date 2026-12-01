@@ -11,6 +11,10 @@
 <style>
 :root{--bg:#eef1ee;--card:#fff;--ink:#14231f;--mut:#5d6b66;--line:#d9dfdb;--in:#1b7a57;--out:#bf3f2b;--pri:#1f4d3f;--onpri:#fff;--warn:#b7791f}
 @media(prefers-color-scheme:dark){:root{--bg:#0f1714;--card:#18231f;--ink:#e8efeb;--mut:#93a39c;--line:#2a3a34;--in:#4cc38f;--out:#ff8a73;--pri:#4cc38f;--onpri:#0f1714;--warn:#e0b44c}}
+:root[data-tema="claro"]{color-scheme:light;--bg:#eef1ee;--card:#fff;--ink:#14231f;--mut:#5d6b66;--line:#d9dfdb;--in:#1b7a57;--out:#bf3f2b;--pri:#1f4d3f;--onpri:#fff;--warn:#956013}
+:root[data-tema="escuro"]{color-scheme:dark;--bg:#0f1714;--card:#18231f;--ink:#e8efeb;--mut:#93a39c;--line:#2a3a34;--in:#4cc38f;--out:#ff8a73;--pri:#4cc38f;--onpri:#0f1714;--warn:#e0b44c}
+:root[data-tema="oceano"]{color-scheme:light;--bg:#edf4fa;--card:#fff;--ink:#102d44;--mut:#466276;--line:#cbdbe7;--in:#146858;--out:#aa3634;--pri:#145887;--onpri:#fff;--warn:#905c12}
+:root[data-tema="ameixa"]{color-scheme:dark;--bg:#211a2b;--card:#30243c;--ink:#f6effa;--mut:#c6b5d1;--line:#51425d;--in:#82d7ac;--out:#ffa19e;--pri:#dab5f5;--onpri:#271635;--warn:#f1ca80}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-top:env(safe-area-inset-top)}
@@ -64,6 +68,12 @@ input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-ra
 .topo{display:flex;align-items:center;gap:10px;padding:2px 2px 8px}
 .topo img{width:34px;height:34px;border-radius:9px;display:block}
 .topo b{font-size:1.05rem;letter-spacing:-.01em}
+#config{margin-left:auto;flex:none;display:grid;place-items:center;color:var(--pri)}
+#bloqueio{max-width:380px;margin:12vh auto 0;padding:0 20px}
+#bloqueio h1{font-size:1.6rem}
+#bloqueio p,#dconfig p{font-size:.9rem;color:var(--mut)}
+#bloqueio .acts{flex-wrap:wrap}
+#bloqueio .acts button{flex-basis:100%}
 .hero{background:linear-gradient(135deg,#2a7a5c,#173f33);color:#fff;border-radius:18px;padding:18px 18px 16px;margin:6px 0 12px;box-shadow:0 6px 18px rgba(23,63,51,.25)}
 .hero small{color:rgba(255,255,255,.78)}
 .hero .big.out{color:#ffb4a6}
@@ -117,8 +127,17 @@ body.oculto .hero .big.num{filter:blur(11px)}
   <p class="rodape">Desenvolvido por Jcampos · versão 24</p>
 </section>
 
+<section id="bloqueio" hidden aria-labelledby="bloqueio-titulo">
+  <h1 id="bloqueio-titulo">Meu Financeiro bloqueado</h1>
+  <p id="bloqueio-msg" role="status">Confirme sua identidade com o desbloqueio do aparelho.</p>
+  <div class="acts">
+    <button type="button" class="ok" id="desbloquear">Desbloquear</button>
+    <button type="button" id="bloqueio-sair">Entrar com e-mail e senha</button>
+  </div>
+</section>
+
 <main id="app" hidden>
-  <div class="topo"><img src="logo.svg" alt=""><b>Meu Financeiro</b></div>
+  <div class="topo"><img src="logo.svg" alt=""><b>Meu Financeiro</b><button type="button" class="ic" id="config" aria-label="Configurações" aria-haspopup="dialog"><span data-i="gear" data-s="23"></span></button></div>
   <button id="offb" type="button" class="offb" hidden></button>
   <div class="nav">
     <button class="ic" id="ant" aria-label="Mês anterior"><span data-i="chevL" data-s="22"></span></button>
@@ -162,6 +181,23 @@ body.oculto .hero .big.num{filter:blur(11px)}
   <button class="sair" id="sair"><span data-i="logout" data-s="16"></span> Sair da conta</button>
 </main>
 <button class="fab" id="novo" aria-label="Novo lançamento" hidden><span data-i="plus" data-s="28"></span></button>
+
+<dialog id="dconfig" aria-labelledby="config-titulo">
+  <h2 id="config-titulo">Configurações</h2>
+  <label for="tema">Tema</label>
+  <select id="tema">
+    <option value="sistema">Seguir o aparelho</option>
+    <option value="claro">Claro</option>
+    <option value="escuro">Escuro</option>
+    <option value="oceano">Oceano</option>
+    <option value="ameixa">Ameixa</option>
+  </select>
+  <h3>Segurança neste aparelho</h3>
+  <p>Peça a digital ou outro método de desbloqueio do aparelho ao abrir o app com a sessão salva.</p>
+  <div class="acts"><button type="button" id="config-bloqueio">Ativar desbloqueio do aparelho</button></div>
+  <p id="config-msg" role="status" hidden></p>
+  <form method="dialog" class="acts"><button class="ok">Fechar</button></form>
+</dialog>
 
 <dialog id="dlg">
   <form id="fd">
@@ -332,6 +368,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: 
 sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') setTimeout(() => abrirSenha(true), 0); });
 const $ = s => document.querySelector(s);
 const ICONS = {
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.55V21a2 2 0 0 1-4 0v-.08A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.63 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 0 1 0-4h.08A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.63a1.7 1.7 0 0 0 1-1.55V3a2 2 0 0 1 4 0v.08A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.52 1H21a2 2 0 0 1 0 4h-.08A1.7 1.7 0 0 0 19.4 15z"/>',
   chart: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
   flag: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
@@ -1615,6 +1652,158 @@ const aplicaOculto = on => {
 };
 aplicaOculto(localStorage.getItem('cf_oculto') === '1');
 $('#olho').onclick = () => { const on = !document.body.classList.contains('oculto'); aplicaOculto(on); guardaLS('cf_oculto', on ? '1' : '0'); };
+const temaSistema = matchMedia('(prefers-color-scheme: dark)');
+const temas = ['sistema', 'claro', 'escuro', 'oceano', 'ameixa'];
+const temaSalvo = localStorage.getItem('cf_tema');
+const aplicaTema = tema => {
+  const raiz = document.documentElement;
+  if (tema === 'sistema') delete raiz.dataset.tema;
+  else raiz.dataset.tema = tema;
+  raiz.style.colorScheme = tema === 'sistema' ? 'light dark' : '';
+  $('meta[name="theme-color"]').content = getComputedStyle(raiz).getPropertyValue('--bg').trim();
+};
+$('#tema').value = temas.includes(temaSalvo) ? temaSalvo : 'sistema';
+aplicaTema($('#tema').value);
+$('#tema').onchange = ({ target }) => {
+  guardaLS('cf_tema', target.value);
+  aplicaTema(target.value);
+};
+temaSistema.addEventListener('change', () => aplicaTema($('#tema').value));
+
+const chaveBloqueio = id => 'cf_bloqueio_' + id;
+const credencialBloqueio = id => lerLS(chaveBloqueio(id), null);
+const bytes64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)));
+const de64 = valor => Uint8Array.from(atob(valor), char => char.charCodeAt(0));
+const desafioBloqueio = () => crypto.getRandomValues(new Uint8Array(32));
+
+async function cadastrarBloqueio(id) {
+  if (!window.isSecureContext || !window.PublicKeyCredential ||
+      !await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()) {
+    throw new Error('O desbloqueio do aparelho não está disponível neste navegador.');
+  }
+  const credencial = await navigator.credentials.create({ publicKey: {
+    challenge: desafioBloqueio(),
+    rp: { name: 'Meu Financeiro' },
+    user: { id: new TextEncoder().encode(id), name: id, displayName: 'Meu Financeiro' },
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+    authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+    timeout: 60000,
+    attestation: 'none'
+  } });
+  const publica = credencial?.response.getPublicKey?.();
+  if (!publica || credencial.response.getPublicKeyAlgorithm() !== -7) {
+    throw new Error('O navegador não oferece uma credencial compatível.');
+  }
+  localStorage.setItem(chaveBloqueio(id), JSON.stringify({
+    id: bytes64(credencial.rawId),
+    publica: bytes64(publica)
+  }));
+}
+
+// WebAuthn entrega a assinatura ECDSA em DER. Web Crypto recebe r e s de 32 bytes cada.
+function assinaturaECDSA(buffer) {
+  const der = new Uint8Array(buffer), raw = new Uint8Array(64);
+  if (der[0] !== 0x30 || der[1] !== der.length - 2) throw new Error('Assinatura inválida.');
+  let pos = 2;
+  for (let parte = 0; parte < 2; parte++) {
+    if (der[pos++] !== 0x02) throw new Error('Assinatura inválida.');
+    const tamanho = der[pos++];
+    if (!tamanho || tamanho > 33 || pos + tamanho > der.length ||
+        (tamanho === 33 && der[pos] !== 0)) throw new Error('Assinatura inválida.');
+    const inteiro = der.subarray(pos + Math.max(0, tamanho - 32), pos + tamanho);
+    raw.set(inteiro, (parte + 1) * 32 - inteiro.length);
+    pos += tamanho;
+  }
+  if (pos !== der.length) throw new Error('Assinatura inválida.');
+  return raw;
+}
+
+async function verificaBloqueio(salva) {
+  const challenge = desafioBloqueio();
+  const credencial = await navigator.credentials.get({ publicKey: {
+    challenge,
+    allowCredentials: [{ type: 'public-key', id: de64(salva.id), transports: ['internal'] }],
+    userVerification: 'required',
+    timeout: 60000
+  } });
+  if (!credencial || bytes64(credencial.rawId) !== salva.id) return false;
+  const resposta = credencial.response;
+  const cliente = JSON.parse(new TextDecoder().decode(resposta.clientDataJSON));
+  const esperado = bytes64(challenge).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  if (cliente.type !== 'webauthn.get' || cliente.origin !== location.origin ||
+      cliente.challenge !== esperado || cliente.crossOrigin) return false;
+  const dados = new Uint8Array(resposta.authenticatorData);
+  const rpHash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(location.hostname)));
+  if (dados.length < 37 || (dados[32] & 5) !== 5 || !rpHash.every((byte, i) => byte === dados[i])) return false;
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', resposta.clientDataJSON));
+  const mensagem = new Uint8Array(dados.length + hash.length);
+  mensagem.set(dados);
+  mensagem.set(hash, dados.length);
+  const publica = await crypto.subtle.importKey('spki', de64(salva.publica),
+    { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+  return crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' },
+    publica, assinaturaECDSA(resposta.signature), mensagem);
+}
+
+const mostraConfigBloqueio = () => {
+  $('#config-bloqueio').textContent = credencialBloqueio(uid)
+    ? 'Desativar desbloqueio do aparelho' : 'Ativar desbloqueio do aparelho';
+};
+$('#config').onclick = () => {
+  $('#config-msg').hidden = true;
+  mostraConfigBloqueio();
+  $('#dconfig').showModal();
+};
+$('#config-bloqueio').onclick = async ({ currentTarget: botao }) => {
+  const msg = $('#config-msg');
+  botao.disabled = true;
+  msg.hidden = true;
+  try {
+    if (credencialBloqueio(uid)) localStorage.removeItem(chaveBloqueio(uid));
+    else await cadastrarBloqueio(uid);
+    mostraConfigBloqueio();
+    msg.textContent = credencialBloqueio(uid) ? 'Desbloqueio ativado neste aparelho.' : 'Desbloqueio desativado.';
+  } catch (erro) {
+    msg.textContent = erro.name === 'NotAllowedError' ? 'A confirmação foi cancelada ou expirou.' : erro.message;
+  } finally {
+    botao.disabled = false;
+    msg.hidden = false;
+  }
+};
+
+function abrirComBloqueio(user) {
+  const salva = credencialBloqueio(user.id);
+  if (!salva) return entrar(user);
+  const tela = $('#bloqueio'), botao = $('#desbloquear'), sairBloqueio = $('#bloqueio-sair');
+  tela.hidden = false;
+  botao.onclick = async () => {
+    botao.disabled = sairBloqueio.disabled = true;
+    try {
+      if (!await verificaBloqueio(salva)) throw new Error('Credencial inválida.');
+      tela.hidden = true;
+      entrar(user);
+    } catch {
+      $('#bloqueio-msg').textContent = 'Não foi possível desbloquear. Tente novamente ou entre com e-mail e senha.';
+    } finally {
+      botao.disabled = sairBloqueio.disabled = false;
+    }
+  };
+  sairBloqueio.onclick = async () => {
+    botao.disabled = sairBloqueio.disabled = true;
+    try {
+      const { error } = await sb.auth.signOut({ scope: 'local' });
+      if (error) throw error;
+      localStorage.removeItem('cf_uid');
+      tela.hidden = true;
+      sair();
+    } catch {
+      $('#bloqueio-msg').textContent = 'Não foi possível encerrar a sessão. Tente novamente com internet.';
+    } finally {
+      botao.disabled = sairBloqueio.disabled = false;
+    }
+  };
+}
+
 iconizar();
 (async () => {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -1622,8 +1811,11 @@ iconizar();
   try { const r = await sb.auth.getSession(); session = r.data.session; semRede = !session && !!r.error && ehRede(r.error); } catch { semRede = true; }
   const salvo = localStorage.getItem('cf_uid');
   $('#abrindo').hidden = true;
-  if (session) { entrar(session.user); if (RECUP) abrirSenha(true); }
-  else if ((!navigator.onLine || semRede) && salvo) entrar({ id: salvo });   // sem internet: usa os dados guardados no aparelho
+  if (session) {
+    if (RECUP) { entrar(session.user); abrirSenha(true); }
+    else abrirComBloqueio(session.user);
+  }
+  else if ((!navigator.onLine || semRede) && salvo) abrirComBloqueio({ id: salvo });   // sem internet: usa os dados guardados no aparelho
   else { sair(); if (!navigator.onLine) { $('#msg').style.color = ''; $('#msg').textContent = 'Sem internet. Para entrar neste aparelho pela primeira vez é preciso estar conectado.'; } }
 })();
 </script>
