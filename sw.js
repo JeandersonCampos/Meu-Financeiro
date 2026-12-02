@@ -17,6 +17,20 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
   if (u.hostname.endsWith('supabase.co')) return;
+  if (e.request.mode === 'navigate' && u.origin === location.origin && !u.search &&
+      e.request.cache !== 'reload' && e.request.cache !== 'no-cache') {
+    // Abre a cópia local e atualiza o cache para a próxima abertura.
+    const cache = caches.open(C);
+    const guardado = cache.then(c => c.match(e.request)).catch(() => undefined);
+    const rede = cache.then(async c => {
+      const r = await fetch(e.request, { cache: 'no-cache' });
+      if (r.ok && !r.redirected) await c.put(e.request, r.clone()).catch(() => {});
+      return r;
+    }).catch(() => undefined);
+    e.waitUntil(rede.then(() => {}));
+    e.respondWith((async () => (await guardado) || (await rede) || Response.error())());
+    return;
+  }
   e.respondWith((async () => {
     const c = await caches.open(C);
     if (u.origin !== location.origin) {
