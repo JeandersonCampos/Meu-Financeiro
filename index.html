@@ -155,6 +155,7 @@ body.oculto .hero .big.num{filter:blur(11px)}
 <main id="app" hidden>
   <div class="topo"><svg class="logo-tema" width="34" height="34" aria-hidden="true" focusable="false"><use href="#logo-tema"/></svg><b>Meu Financeiro</b><button type="button" class="ic" id="config" aria-label="Configurações" aria-haspopup="dialog"><span data-i="gear" data-s="23"></span></button></div>
   <button id="offb" type="button" class="offb" hidden></button>
+  <button id="revisar-sugestao" type="button" class="link" hidden>Revisar sugestão de lançamento</button>
   <div class="nav">
     <button class="ic" id="ant" aria-label="Mês anterior"><span data-i="chevL" data-s="22"></span></button>
     <h1 id="mesn"></h1>
@@ -207,6 +208,10 @@ body.oculto .hero .big.num{filter:blur(11px)}
     <option value="oceano">Oceano</option>
     <option value="ameixa">Ameixa</option>
   </select>
+  <h3>Sugestões por notificações</h3>
+  <p>No Android, o auxiliar sugere lançamentos a partir dos alertas dos bancos que você selecionar.</p>
+  <a href="https://github.com/JeandersonCampos/Meu-Financeiro/actions/workflows/auxiliar-android.yml"
+     target="_blank" rel="noopener noreferrer">Ver APK de teste do auxiliar Android</a>
   <h3>Segurança neste aparelho</h3>
   <p>Peça a digital ou outro método de desbloqueio do aparelho ao abrir o app com a sessão salva.</p>
   <div class="acts"><button type="button" id="config-bloqueio">Ativar desbloqueio do aparelho</button></div>
@@ -375,6 +380,18 @@ const falha = typeof supabase === 'undefined'
       : '';
 if (falha) { erro(falha); parou = true; throw new Error(falha); }
 
+function lerSugestao() {
+  if (!location.hash.startsWith('#sugestao=')) return null;
+  const dados = /^#sugestao=(entrada|saida),([1-9]\d{0,11}),(\d{4}-\d{2}-\d{2})$/.exec(location.hash);
+  history.replaceState(history.state, '', location.pathname + location.search);
+  if (!dados) return null;
+  const [, tipo, centavos, data] = dados;
+  const dia = new Date(data + 'T00:00:00Z');
+  if (!Number.isFinite(dia.getTime()) || dia.toISOString().slice(0, 10) !== data) return null;
+  return { tipo, centavos: Number(centavos), data };
+}
+
+let sugestao = lerSugestao();
 const RECUP = /type=recovery/.test(location.hash);
 const fetchT = (u, o = {}) => {
   const c = new AbortController(), ms = String(u).includes('/storage/v1/') ? 60000 : 12000, t = setTimeout(() => c.abort(), ms);
@@ -1650,6 +1667,24 @@ $('#data').onchange = pcmudou;
 $('#cexc').onclick = excluirConta;
 $('#fc').onsubmit = salvarConta;
 $('#novo').onclick = () => abrir(null);
+const revisarSugestao = $('#revisar-sugestao');
+revisarSugestao.hidden = !sugestao;
+window.addEventListener('hashchange', () => {
+  const nova = lerSugestao();
+  if (!nova) return;
+  sugestao = nova;
+  revisarSugestao.hidden = false;
+});
+revisarSugestao.onclick = () => {
+  if (!sugestao || $('#app').hidden || $('#dlg').open) return;
+  abrir(null);
+  setTipo(sugestao.tipo);
+  $('#valor').value = (sugestao.centavos / 100).toFixed(2).replace('.', ',');
+  $('#data').value = sugestao.data;
+  $('#data').onchange();
+  sugestao = null;
+  revisarSugestao.hidden = true;
+};
 $('#canc').onclick = () => $('#dlg').close();
 $('#exc').onclick = excluir;
 $('#fd').onsubmit = salvar;
