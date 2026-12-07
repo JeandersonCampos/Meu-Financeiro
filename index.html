@@ -207,6 +207,10 @@ body.oculto .hero .big.num{filter:blur(11px)}
     <option value="oceano">Oceano</option>
     <option value="ameixa">Ameixa</option>
   </select>
+  <h3>Notificações de vencimento</h3>
+  <p>Receba um aviso de contas a pagar no dia anterior e no dia do vencimento, enquanto o app estiver aberto.</p>
+  <div class="acts"><button type="button" id="config-vencimentos">Ativar notificações</button></div>
+  <p id="vencimento-msg" role="status" hidden></p>
   <h3>Segurança neste aparelho</h3>
   <p>Peça a digital ou outro método de desbloqueio do aparelho ao abrir o app com a sessão salva.</p>
   <div class="acts"><button type="button" id="config-bloqueio">Ativar desbloqueio do aparelho</button></div>
@@ -646,6 +650,7 @@ function render() {
   const al = orcStatus(mes).filter(x => x.pct >= 80), ol = $('#orcl');
   ol.hidden = !al.length; ol.textContent = al.length ? 'Orçamento: ' + al.map(x => x.nome + ' ' + x.pct + '%').join(' · ') : '';
   lemb();
+  notificarVencimentos();
   const fv = soma(M, l => l.fatura_de), fl = $('#fatl');
   let bs = e, ori = 'das entradas do mês';
   if (!bs) {
@@ -1764,6 +1769,81 @@ async function verificaBloqueio(salva) {
     publica, assinaturaECDSA(resposta.signature), mensagem);
 }
 
+let avisandoVencimentos = false;
+async function notificarVencimentos() {
+  if (avisandoVencimentos || !uid || $('#app').hidden ||
+      !window.Notification || Notification.permission !== 'granted' ||
+      !lerLS(key('notificarVencimentos'), false) || !navigator.serviceWorker) return;
+  const conta = uid, dia = hoje();
+  const chave = key('vencimentosAvisados');
+  const salvo = lerLS(chave, null);
+  const avisados = salvo?.dia === dia ? salvo.ids : [];
+  const pendentes = lembretes().filter(({ l, d }) =>
+    l.tipo === 'saida' && (d === 0 || d === 1) && !avisados.includes(l.id));
+  if (!pendentes.length) return;
+  avisandoVencimentos = true;
+  try {
+    const worker = await navigator.serviceWorker.getRegistration();
+    if (!worker?.active || conta !== uid || $('#app').hidden ||
+        !lerLS(key('notificarVencimentos'), false)) return;
+    const hojeTotal = pendentes.filter(x => x.d === 0).length;
+    const amanhaTotal = pendentes.length - hojeTotal;
+    const partes = [];
+    if (hojeTotal) partes.push(hojeTotal === 1 ? '1 conta vence hoje' : hojeTotal + ' contas vencem hoje');
+    if (amanhaTotal) partes.push(amanhaTotal === 1 ? '1 conta vence amanhã' : amanhaTotal + ' contas vencem amanhã');
+    await worker.showNotification('Meu Financeiro', {
+      body: partes.join('. ') + '.',
+      icon: 'icon-192.png',
+      tag: 'meu-financeiro-vencimentos'
+    });
+    guardaLS(chave, JSON.stringify({ dia, ids: [...avisados, ...pendentes.map(({ l }) => l.id)] }));
+  } catch {
+    // Mantém o aviso disponível para nova tentativa na próxima verificação.
+  } finally {
+    avisandoVencimentos = false;
+  }
+}
+
+const botaoVencimentos = $('#config-vencimentos');
+const statusVencimentos = $('#vencimento-msg');
+function mostraConfigVencimentos() {
+  botaoVencimentos.textContent = lerLS(key('notificarVencimentos'), false)
+    ? 'Desativar notificações' : 'Ativar notificações';
+}
+botaoVencimentos.onclick = async () => {
+  statusVencimentos.hidden = false;
+  if (!window.Notification || !navigator.serviceWorker) {
+    statusVencimentos.textContent = 'As notificações não estão disponíveis neste navegador.';
+    return;
+  }
+  if (lerLS(key('notificarVencimentos'), false)) {
+    guardaLS(key('notificarVencimentos'), 'false');
+    statusVencimentos.textContent = 'Notificações desativadas neste aparelho.';
+    mostraConfigVencimentos();
+    return;
+  }
+  const conta = uid;
+  botaoVencimentos.disabled = true;
+  try {
+    const permissao = await Notification.requestPermission();
+    if (conta !== uid || $('#app').hidden) return;
+    if (permissao !== 'granted') {
+      statusVencimentos.textContent = 'Permita notificações nas configurações do navegador para ativar os avisos.';
+      return;
+    }
+    guardaLS(key('notificarVencimentos'), 'true');
+    statusVencimentos.textContent = 'Notificações ativadas neste aparelho.';
+    mostraConfigVencimentos();
+    notificarVencimentos();
+  } catch {
+    statusVencimentos.textContent = 'Não foi possível ativar as notificações neste navegador.';
+  } finally {
+    botaoVencimentos.disabled = false;
+  }
+};
+window.addEventListener('focus', notificarVencimentos);
+setInterval(notificarVencimentos, 60000);
+
 const mostraConfigBloqueio = () => {
   $('#config-bloqueio').textContent = credencialBloqueio(uid)
     ? 'Desativar desbloqueio do aparelho' : 'Ativar desbloqueio do aparelho';
@@ -1771,6 +1851,8 @@ const mostraConfigBloqueio = () => {
 $('#config').onclick = () => {
   $('#config-msg').hidden = true;
   mostraConfigBloqueio();
+  statusVencimentos.hidden = true;
+  mostraConfigVencimentos();
   $('#dconfig').showModal();
 };
 $('#config-bloqueio').onclick = async ({ currentTarget: botao }) => {
@@ -1815,8 +1897,10 @@ function abrirComBloqueio(user, retomar = false) {
       if (!await verificaBloqueio(salva)) throw new Error('Credencial inválida.');
       if (tela.hidden) return;
       tela.hidden = true;
-      if (retomar) $('#app').hidden = $('#novo').hidden = false;
-      else entrar(user);
+      if (retomar) {
+        $('#app').hidden = $('#novo').hidden = false;
+        notificarVencimentos();
+      } else entrar(user);
     } catch {
       msg.textContent = 'Toque em Desbloquear para confirmar sua identidade ou entre com e-mail e senha.';
     } finally {
