@@ -225,7 +225,7 @@ body.oculto .hero .big.num{filter:blur(11px)}
       <button type="button" data-t="saida"><span data-i="arrowUp" data-s="16"></span> Saída</button>
       <button type="button" data-t="entrada"><span data-i="arrowDown" data-s="16"></span> Entrada</button>
     </div>
-    <label for="valor" id="lv">Valor (R$)</label><input id="valor" inputmode="decimal" placeholder="0,00" required>
+    <label for="valor" id="lv">Valor (R$)</label><input id="valor" inputmode="numeric" data-moeda value="0,00" required>
     <label for="data">Data</label><input id="data" type="date" required>
     <div id="pcbox"><label for="pc">Pagar com</label><select id="pc"></select><small id="pcinfo" style="display:block;margin-top:6px;color:var(--mut)"></small></div>
     <label for="st" id="lst">Situação</label><select id="st"></select>
@@ -250,7 +250,7 @@ body.oculto .hero .big.num{filter:blur(11px)}
     <h2><span data-i="wallet" data-s="20"></span> Contas e saldos</h2>
     <div id="lc"></div>
     <label for="cnome">Nome da conta</label><input id="cnome" maxlength="40" required>
-    <label for="csal">Saldo inicial (R$)</label><input id="csal" inputmode="decimal" placeholder="0,00">
+    <label for="csal">Saldo inicial (R$)</label><input id="csal" inputmode="decimal" data-moeda value="0,00">
     <div class="acts"><button type="button" id="cfechar">Fechar</button><button type="button" class="del" id="cexc" hidden>Excluir</button><button class="ok">Salvar</button></div>
   </form>
 </dialog>
@@ -303,12 +303,12 @@ body.oculto .hero .big.num{filter:blur(11px)}
     <h2><span data-i="flag" data-s="20"></span> Metas e reserva</h2>
     <div id="lm"></div>
     <label for="mnome">Nome da meta</label><input id="mnome" maxlength="40" placeholder="Reserva de emergência" required>
-    <label for="malvo">Valor da meta (R$)</label><input id="malvo" inputmode="decimal" placeholder="0,00" required>
+    <label for="malvo">Valor da meta (R$)</label><input id="malvo" inputmode="numeric" data-moeda value="0,00" required>
     <label for="mprazo">Prazo (opcional)</label><input id="mprazo" type="month">
     <div class="acts"><button type="button" id="mfechar">Fechar</button><button type="button" class="del" id="mexc" hidden>Excluir</button><button class="ok">Salvar</button></div>
     <div id="mov" hidden>
       <h3>Guardar ou retirar</h3>
-      <label for="mval">Valor (R$)</label><input id="mval" inputmode="decimal" placeholder="0,00">
+      <label for="mval">Valor (R$)</label><input id="mval" inputmode="numeric" data-moeda value="0,00">
       <label for="mcn">Conta</label><select id="mcn"></select>
       <div class="acts"><button type="button" id="mret">Retirar</button><button type="button" class="ok" id="mguar">Guardar</button></div>
     </div>
@@ -319,7 +319,7 @@ body.oculto .hero .big.num{filter:blur(11px)}
     <h2><span data-i="target" data-s="20"></span> Orçamento mensal por categoria</h2>
     <div id="lo"></div>
     <label for="ocat">Categoria</label><select id="ocat"></select>
-    <label for="oval">Limite por mês (R$)</label><input id="oval" inputmode="decimal" placeholder="0,00" required>
+    <label for="oval">Limite por mês (R$)</label><input id="oval" inputmode="numeric" data-moeda value="0,00" required>
     <div class="acts"><button type="button" id="ofechar">Fechar</button><button type="button" class="del" id="oexc" hidden>Remover</button><button class="ok">Salvar</button></div>
   </form>
 </dialog>
@@ -491,6 +491,22 @@ async function gravaTab(t, tipo, dado) {
 }
 function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.display = 'none', 3500); }
 function parseValor(s) { const n = parseFloat(String(s).replace(/\./g, '').replace(',', '.')); return n > 0 ? Math.round(n * 100) : 0; }
+const formatarCentavos = centavos => (centavos / 100).toLocaleString('pt-BR', {
+  minimumFractionDigits: 2, maximumFractionDigits: 2
+});
+function mascararMoeda(valor, aceitaNegativo = false) {
+  const negativo = aceitaNegativo && valor.includes('-');
+  const digitos = valor.replace(/\D/g, '').replace(/^0+/, '').padStart(3, '0');
+  const reais = digitos.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (negativo ? '-' : '') + reais + ',' + digitos.slice(-2);
+}
+function prepararCampoMoeda(campo) {
+  campo.addEventListener('input', () => {
+    campo.value = mascararMoeda(campo.value, campo.id === 'csal');
+    campo.setSelectionRange(campo.value.length, campo.value.length);
+  });
+}
+document.querySelectorAll('[data-moeda]').forEach(prepararCampoMoeda);
 const parseSaldo = s => Math.round((parseFloat(String(s).replace(/\./g, '').replace(',', '.')) || 0) * 100);
 const liq = l => (l.tipo === 'entrada' ? 1 : -1) * l.valor_centavos;
 const soma = (arr, f) => arr.filter(f).reduce((s, l) => s + l.valor_centavos, 0);
@@ -719,7 +735,7 @@ function pcmudou() {
 
 function abrir(l) {
   editing = l || null;
-  $('#valor').value = l ? (l.valor_centavos / 100).toFixed(2).replace('.', ',') : '';
+  $('#valor').value = formatarCentavos(l?.valor_centavos ?? 0);
   $('#data').value = l ? l.data : hoje();
   $('#desc').value = l?.descricao || '';
   $('#cat').value = ''; $('#st').value = l?.status || 'pago';
@@ -1060,8 +1076,8 @@ function pfRender() {
     const ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = it.on; ck.style.cssText = 'width:22px;height:22px'; ck.setAttribute('aria-label', 'Importar esta compra');
     ck.onchange = () => { it.on = ck.checked; pfResumo(); };
     const dt = document.createElement('input'); dt.type = 'date'; dt.value = it.data; dt.onchange = () => { it.data = dt.value; };
-    const vl = document.createElement('input'); vl.inputMode = 'decimal'; vl.value = (it.valor / 100).toFixed(2).replace('.', ',');
-    vl.onchange = () => { it.valor = parseValor(vl.value) || it.valor; vl.value = (it.valor / 100).toFixed(2).replace('.', ','); pfResumo(); };
+    const vl = document.createElement('input'); vl.inputMode = 'numeric'; vl.value = formatarCentavos(it.valor); prepararCampoMoeda(vl);
+    vl.onchange = () => { it.valor = parseValor(vl.value) || it.valor; vl.value = formatarCentavos(it.valor); pfResumo(); };
     l1.append(ck, dt, vl);
     const ds = document.createElement('input'); ds.maxLength = 120; ds.value = it.desc; ds.oninput = () => { it.desc = ds.value; };
     const ct = document.createElement('select');
@@ -1241,8 +1257,8 @@ function listarMetas() {
 }
 function editarMeta(m) {
   medit = m || null;
-  $('#mnome').value = m?.nome || ''; $('#malvo').value = m ? (m.alvo_centavos / 100).toFixed(2).replace('.', ',') : ''; $('#mprazo').value = m?.prazo ? m.prazo.slice(0, 7) : '';
-  $('#mexc').hidden = !m; $('#mov').hidden = !m; $('#mval').value = '';
+  $('#mnome').value = m?.nome || ''; $('#malvo').value = formatarCentavos(m?.alvo_centavos ?? 0); $('#mprazo').value = m?.prazo ? m.prazo.slice(0, 7) : '';
+  $('#mexc').hidden = !m; $('#mov').hidden = !m; $('#mval').value = '0,00';
   const s = $('#mcn'); s.textContent = '';
   for (const [v, n] of [['', 'Sem conta'], ...contas.map(c => [c.id, c.nome])]) { const o = document.createElement('option'); o.value = v; o.textContent = n; s.append(o); }
 }
@@ -1271,7 +1287,7 @@ async function moverMeta(guardar) {
     descricao: (guardar ? 'Guardado em: ' : 'Retirado de: ') + medit.nome };
   const { error } = navigator.onLine ? await sb.from('lancamentos').upsert(row) : { error: 1 };
   if (error) { queue(row); toast('Sem conexão: salvo no aparelho e enviado quando voltar.'); }
-  $('#mval').value = ''; await loadLans(); listarMetas();
+  $('#mval').value = '0,00'; await loadLans(); listarMetas();
 }
 
 // ---- orçamento por categoria ----
@@ -1296,7 +1312,7 @@ function listarOrc() {
 function editarOrc(o) {
   oedit = o || null; const s = $('#ocat');
   if (o) s.value = o.categoria_id; else s.value = cats.find(c => c.tipo === 'saida' && !orcs.some(x => x.categoria_id === c.id))?.id || s.value;
-  s.disabled = !!o; $('#oval').value = o ? (o.valor_centavos / 100).toFixed(2).replace('.', ',') : ''; $('#oexc').hidden = !o;
+  s.disabled = !!o; $('#oval').value = formatarCentavos(o?.valor_centavos ?? 0); $('#oexc').hidden = !o;
 }
 async function salvarOrc(ev) {
   ev.preventDefault();
@@ -1492,7 +1508,7 @@ function listarContas() {
 }
 function editarConta(c) {
   cedit = c || null;
-  $('#cnome').value = c?.nome || ''; $('#csal').value = c ? (c.saldo_inicial_centavos / 100).toFixed(2).replace('.', ',') : '';
+  $('#cnome').value = c?.nome || ''; $('#csal').value = formatarCentavos(c?.saldo_inicial_centavos ?? 0);
   $('#cexc').hidden = !c;
 }
 async function salvarConta(ev) {
