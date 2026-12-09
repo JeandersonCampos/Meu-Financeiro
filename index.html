@@ -501,6 +501,11 @@ function mascararMoeda(valor, aceitaNegativo = false) {
   return (negativo ? '-' : '') + reais + ',' + digitos.slice(-2);
 }
 function prepararCampoMoeda(campo) {
+  campo.addEventListener('click', () => {
+    if (campo.selectionStart === campo.selectionEnd) {
+      campo.setSelectionRange(campo.value.length, campo.value.length);
+    }
+  });
   campo.addEventListener('input', () => {
     campo.value = mascararMoeda(campo.value, campo.id === 'csal');
     campo.setSelectionRange(campo.value.length, campo.value.length);
