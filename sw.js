@@ -48,3 +48,21 @@ self.addEventListener('fetch', e => {
     }
   })());
 });
+
+self.addEventListener('push', e => {
+  e.waitUntil(self.registration.showNotification('Meu Financeiro', {
+    body: 'Você tem contas a pagar com vencimento hoje ou amanhã.',
+    icon: new URL('icon-192.png', self.registration.scope).href,
+    tag: 'meu-financeiro-vencimentos'
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  if (e.notification.tag !== 'meu-financeiro-vencimentos') return;
+  e.notification.close();
+  e.waitUntil((async () => {
+    const janelas = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const app = janelas.find(janela => janela.url.startsWith(self.registration.scope));
+    if (app) await app.focus();
+    else await clients.openWindow(self.registration.scope);
+  })());
+});

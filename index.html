@@ -208,7 +208,7 @@ body.oculto .hero .big.num{filter:blur(11px)}
     <option value="ameixa">Ameixa</option>
   </select>
   <h3>Notificações de vencimento</h3>
-  <p>Receba um aviso de contas a pagar no dia anterior e no dia do vencimento, enquanto o app estiver aberto.</p>
+  <p>Receba um aviso de contas a pagar no dia anterior e no dia do vencimento, mesmo com o app fechado.</p>
   <div class="acts"><button type="button" id="config-vencimentos">Ativar notificações</button></div>
   <p id="vencimento-msg" role="status" hidden></p>
   <h3>Segurança neste aparelho</h3>
@@ -671,7 +671,7 @@ function render() {
   const al = orcStatus(mes).filter(x => x.pct >= 80), ol = $('#orcl');
   ol.hidden = !al.length; ol.textContent = al.length ? 'Orçamento: ' + al.map(x => x.nome + ' ' + x.pct + '%').join(' · ') : '';
   lemb();
-  notificarVencimentos();
+
   const fv = soma(M, l => l.fatura_de), fl = $('#fatl');
   let bs = e, ori = 'das entradas do mês';
   if (!bs) {
@@ -1790,81 +1790,59 @@ async function verificaBloqueio(salva) {
     publica, assinaturaECDSA(resposta.signature), mensagem);
 }
 
-let avisandoVencimentos = false;
-async function notificarVencimentos() {
-  if (avisandoVencimentos || !uid || $('#app').hidden ||
-      !window.Notification || Notification.permission !== 'granted' ||
-      !lerLS(key('notificarVencimentos'), false) || !navigator.serviceWorker) return;
-  const conta = uid, dia = hoje();
-  const chave = key('vencimentosAvisados');
-  const salvo = lerLS(chave, null);
-  const avisados = salvo?.dia === dia ? salvo.ids : [];
-  const pendentes = lembretes().filter(({ l, d }) =>
-    l.tipo === 'saida' && (d === 0 || d === 1) && !avisados.includes(l.id));
-  if (!pendentes.length) return;
-  avisandoVencimentos = true;
-  try {
-    const worker = await navigator.serviceWorker.getRegistration();
-    if (!worker?.active || conta !== uid || $('#app').hidden ||
-        !lerLS(key('notificarVencimentos'), false)) return;
-    const hojeTotal = pendentes.filter(x => x.d === 0).length;
-    const amanhaTotal = pendentes.length - hojeTotal;
-    const partes = [];
-    if (hojeTotal) partes.push(hojeTotal === 1 ? '1 conta vence hoje' : hojeTotal + ' contas vencem hoje');
-    if (amanhaTotal) partes.push(amanhaTotal === 1 ? '1 conta vence amanhã' : amanhaTotal + ' contas vencem amanhã');
-    await worker.showNotification('Meu Financeiro', {
-      body: partes.join('. ') + '.',
-      icon: 'icon-192.png',
-      tag: 'meu-financeiro-vencimentos'
-    });
-    guardaLS(chave, JSON.stringify({ dia, ids: [...avisados, ...pendentes.map(({ l }) => l.id)] }));
-  } catch {
-    // Mantém o aviso disponível para nova tentativa na próxima verificação.
-  } finally {
-    avisandoVencimentos = false;
-  }
-}
-
 const botaoVencimentos = $('#config-vencimentos');
 const statusVencimentos = $('#vencimento-msg');
+const pushAtivo = () => lerLS(key('pushVencimentos'), false);
 function mostraConfigVencimentos() {
-  botaoVencimentos.textContent = lerLS(key('notificarVencimentos'), false)
-    ? 'Desativar notificações' : 'Ativar notificações';
+  botaoVencimentos.textContent = pushAtivo() ? 'Desativar notificações' : 'Ativar notificações';
 }
 botaoVencimentos.onclick = async () => {
   statusVencimentos.hidden = false;
-  if (!window.Notification || !navigator.serviceWorker) {
-    statusVencimentos.textContent = 'As notificações não estão disponíveis neste navegador.';
+  if (!window.Notification || !window.PushManager || !navigator.serviceWorker) {
+    statusVencimentos.textContent = 'Notificações push indisponíveis neste navegador. No iPhone, abra o app pela tela de início.';
     return;
   }
-  if (lerLS(key('notificarVencimentos'), false)) {
-    guardaLS(key('notificarVencimentos'), 'false');
-    statusVencimentos.textContent = 'Notificações desativadas neste aparelho.';
-    mostraConfigVencimentos();
-    return;
-  }
-  const conta = uid;
+  const conta = uid, chave = key('pushVencimentos');
   botaoVencimentos.disabled = true;
   try {
-    const permissao = await Notification.requestPermission();
-    if (conta !== uid || $('#app').hidden) return;
-    if (permissao !== 'granted') {
-      statusVencimentos.textContent = 'Permita notificações nas configurações do navegador para ativar os avisos.';
+    const desativar = pushAtivo();
+    if (!desativar && await Notification.requestPermission() !== 'granted') {
+      statusVencimentos.textContent = 'Permita notificações nas configurações do aparelho.';
       return;
     }
-    guardaLS(key('notificarVencimentos'), 'true');
-    statusVencimentos.textContent = 'Notificações ativadas neste aparelho.';
+    const worker = await navigator.serviceWorker.getRegistration();
+    if (!worker?.active || conta !== uid) throw new Error('Serviço indisponível');
+    let inscricao = await worker.pushManager.getSubscription();
+    if (desativar) {
+      const endpoint = inscricao?.endpoint || lerLS(key('pushVencimentosEndpoint'), '');
+      if (endpoint) {
+        const { error } = await sb.from('vencimentos_push_dispositivos').delete().eq('endpoint', endpoint);
+        if (error) throw error;
+      }
+      guardaLS(chave, 'false');
+      guardaLS(key('pushVencimentosEndpoint'), '""');
+    } else {
+      const { data, error } = await sb.from('vencimentos_push_config').select('chave_publica').single();
+      if (error || !data?.chave_publica) throw new Error('Push indisponível');
+      const bytes = Uint8Array.from(atob(data.chave_publica.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
+      inscricao ||= await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
+      const { keys } = inscricao.toJSON();
+      if (conta !== uid) throw new Error('Sessão alterada');
+      const { error: erro } = await sb.from('vencimentos_push_dispositivos').upsert({
+        user_id: conta, endpoint: inscricao.endpoint, p256dh: keys.p256dh, auth: keys.auth
+      });
+      if (erro) throw erro;
+      guardaLS(chave, 'true');
+      guardaLS(key('pushVencimentosEndpoint'), JSON.stringify(inscricao.endpoint));
+    }
+    statusVencimentos.textContent = desativar ? 'Notificações desativadas.' : 'Notificações ativadas neste aparelho.';
     mostraConfigVencimentos();
-    notificarVencimentos();
   } catch {
-    statusVencimentos.textContent = 'Não foi possível ativar as notificações neste navegador.';
+    statusVencimentos.textContent = 'Não foi possível atualizar as notificações. Tente novamente com internet.';
   } finally {
     botaoVencimentos.disabled = false;
   }
 };
-window.addEventListener('focus', notificarVencimentos);
-setInterval(notificarVencimentos, 60000);
-
 const mostraConfigBloqueio = () => {
   $('#config-bloqueio').textContent = credencialBloqueio(uid)
     ? 'Desativar desbloqueio do aparelho' : 'Ativar desbloqueio do aparelho';
@@ -1920,7 +1898,7 @@ function abrirComBloqueio(user, retomar = false) {
       tela.hidden = true;
       if (retomar) {
         $('#app').hidden = $('#novo').hidden = false;
-        notificarVencimentos();
+
       } else entrar(user);
     } catch {
       msg.textContent = 'Toque em Desbloquear para confirmar sua identidade ou entre com e-mail e senha.';
