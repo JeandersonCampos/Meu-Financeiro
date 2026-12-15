@@ -1010,12 +1010,20 @@ function valorDe(s) { return parseValor(s.replace(/R\$|-|\s/g, '')); }
 const RE_D1 = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s+(.*)$/;
 const RE_D2 = /^(\d{1,2})\s+(?:de\s+)?(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?(?:\s+(?:de\s+)?(\d{4}))?\s+(.*)$/i;
 function dataFechamento(L, vencMes, c) {
-  for (const l of L) { const m = l.match(/fechamento[^0-9]{0,20}(\d{2})\/(\d{2})\/(\d{4})/i); if (m) return m[3] + '-' + m[2] + '-' + m[1]; }
+  for (const l of L) { const m = l.match(/fechamento(?:\s+desta fatura)?[^0-9]{0,20}(\d{2})\/(\d{2})\/(\d{4})/i); if (m) return m[3] + '-' + m[2] + '-' + m[1]; }
   if (!c) return vencMes + '-01';
   const ref = c.dia_vencimento > c.dia_fechamento ? vencMes : addMes(vencMes, -1);
   return ref + '-' + pad(Math.min(c.dia_fechamento, new Date(+ref.slice(0, 4), +ref.slice(5, 7), 0).getDate()));
 }
 function parseFatura(L, vencMes, cartaoId, dataFech) {
+  // O PAN posiciona duas compras na mesma altura da página.
+  const pan = L.some(l => /total de compras e despesas nesse cart[aã]o/i.test(l));
+  if (pan) L = L.flatMap(l => l.replace(
+    /((?:R\s*\$\s*)?-?\d[\d.]*,\d{2}(?:\s*(?:CR|C|D)\b)?)\s*(?=\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\s+\S)/gi,
+    '$1\n'
+  ).split('\n'));
+  let finalCartao = '', totalPan = 0;
+  const conciliados = new Set();
   const [vy, vm] = vencMes.split('-').map(Number), itens = []; let ign = 0, tg = 0, tf = 0, cred = 0;
   const tirarParcela = d => {
     const pm = d.match(/\(?\b(?:parc(?:ela)?\.?\s*)?(\d{1,3})\s*(?:\/|de)\s*(\d{1,3})\)?\s*$/i) || d.match(/parc(?:ela)?\.?\s*(\d{1,3})\s*(?:\/|de)\s*(\d{1,3})/i) || d.match(/\b(\d{1,3})\s+de\s+(\d{1,3})\b/i);
@@ -1023,12 +1031,26 @@ function parseFatura(L, vencMes, cartaoId, dataFech) {
     return { pn: null, pt: null, desc: d.replace(/\s+/g, ' ').trim() };
   };
   const novo = (data, desc, valor, extra) => {
-    const dup = lans.some(l => l.cartao_id === cartaoId && l.data === data && l.valor_centavos === valor && (l.tipo === 'entrada') === !!(extra && extra.credito)), t = tirarParcela(desc);
-    itens.push({ on: !dup, dup, data, desc: t.desc, valor, cat: catPalpite(t.desc), pn: t.pn, pt: t.pt, ...extra });
+    const t = tirarParcela(desc);
+    const existente = lans.find(l => l.cartao_id === cartaoId && l.valor_centavos === valor &&
+      (l.tipo === 'entrada') === !!extra?.credito && (pan
+        ? !conciliados.has(l.id) &&
+          (l.data === data || (l.data === dataFech && l.descricao?.endsWith(' (compra em ' + data.slice(8) + '/' + data.slice(5, 7) + ')'))) &&
+          norm((l.descricao || '').replace(/ \(compra em \d{2}\/\d{2}\)$/, '')) === norm(t.desc)
+        : l.data === data));
+    if (pan && existente) conciliados.add(existente.id);
+    const dup = !!existente;
+    itens.push({ on: !dup, dup, data, desc: t.desc, valor, cat: catPalpite(t.desc), pn: t.pn, pt: t.pt, finalCartao, ...extra });
   };
   for (let i = 0; i < L.length; i++) {
     const linha = L[i].replace(/[\u2212\u2013]/g, '-');
     const tv = linha.match(RE_VALOR);
+    if (pan) {
+      if (/lan[cç]amentos do cart[aã]o/i.test(linha)) finalCartao = '';
+      const final = linha.match(/cart[aã]o\s+final\s+(\d{4})\b/i);
+      if (final) finalCartao = final[1];
+      if (tv && /total de compras e despesas nesse cart[aã]o/i.test(linha)) totalPan += valorDe(tv[1]);
+    }
     if (tv && !/anterior/i.test(linha)) {
       if (/total geral dos lan[cç]amentos/i.test(linha) && !tg) tg = valorDe(tv[1]);
       else if (/total (da|desta|da sua) fatura|total a pagar/i.test(linha) && !tf) tf = valorDe(tv[1]);
@@ -1059,7 +1081,7 @@ function parseFatura(L, vencMes, cartaoId, dataFech) {
     const ano = y ?? (mo > vm ? vy - 1 : vy), data = ano + '-' + pad(mo) + '-' + pad(Math.min(d, new Date(ano, mo, 0).getDate()));
     novo(data, desc, valor, credito ? { credito: true } : undefined);
   }
-  return { itens, ign, total: tg || tf, cred };
+  return { itens, ign, total: tg || totalPan || tf, cred };
 }
 function pfResumo() {
   const sel = pfItens.filter(i => i.on), soma = sel.reduce((s, i) => s + (i.credito ? -i.valor : i.valor), 0);
@@ -1089,7 +1111,7 @@ function pfRender() {
     for (const [v, n] of [['', 'Sem categoria'], ...cats.filter(c => c.tipo === 'saida').map(c => [c.id, c.nome])]) { const o = document.createElement('option'); o.value = v; o.textContent = n; ct.append(o); }
     ct.value = it.cat; ct.onchange = () => { it.cat = ct.value; };
     w.append(l1, ds, ct);
-    const nota = [it.credito ? 'Crédito ou estorno: abate o valor da fatura.' : '', it.pt ? 'Parcela ' + it.pn + ' de ' + it.pt : '', it.semData ? 'Sem data na fatura: usei a data de fechamento.' : '', (cAtual && pfRef && it.data && cicloFatura(cAtual, it.data).ref !== pfRef) ? 'A data original cai em outra fatura. Vou registrar em ' + pfFech.split('-').reverse().slice(0, 2).join('/') + ' (fechamento) para entrar nesta fatura.' : '', it.dup ? 'Já existe um lançamento igual neste cartão (desmarcado).' : ''].filter(Boolean).join(' · ');
+    const nota = [it.finalCartao ? 'Cartão final ' + it.finalCartao : '', it.credito ? 'Crédito ou estorno: abate o valor da fatura.' : '', it.pt ? 'Parcela ' + it.pn + ' de ' + it.pt : '', it.semData ? 'Sem data na fatura: usei a data de fechamento.' : '', (cAtual && pfRef && it.data && cicloFatura(cAtual, it.data).ref !== pfRef) ? 'A data original cai em outra fatura. Vou registrar em ' + pfFech.split('-').reverse().slice(0, 2).join('/') + ' (fechamento) para entrar nesta fatura.' : '', it.dup ? 'Já existe um lançamento igual neste cartão (desmarcado).' : ''].filter(Boolean).join(' · ');
     if (nota) { const s = document.createElement('small'); s.style.color = it.dup ? 'var(--warn)' : 'var(--mut)'; s.textContent = nota; w.append(s); }
     box.append(w);
   });
