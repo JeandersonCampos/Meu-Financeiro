@@ -370,7 +370,6 @@ body.oculto .hero .big.num{filter:blur(11px)}
   <form id="fk">
     <h2><span data-i="card" data-s="20"></span> Cartões de crédito</h2>
     <div id="lk"></div>
-    <button type="button" class="link" id="bpdf" style="margin:8px 0;display:flex;align-items:center;justify-content:center;gap:6px"><span data-i="file" data-s="16"></span> Importar fatura (PDF)</button>
     <button type="button" class="link" id="brecalc" style="margin:0 0 8px;display:flex;align-items:center;justify-content:center;gap:6px"><span data-i="refresh" data-s="16"></span> Recalcular faturas</button>
     <label for="knome">Nome do cartão</label><input id="knome" maxlength="40" required>
     <label for="kfech">Dia de fechamento</label><input id="kfech" type="number" min="1" max="31" required>
@@ -1832,7 +1831,6 @@ $('#arq').onchange = async e => { const f = e.target.files[0], m = e.target.data
 $('#cpver').onclick = verComprovante;
 $('#cprem').onclick = () => { cpRemover = true; cpUI(editing); };
 $('#lembt').onclick = () => { lembAberto = !($('#lembl').hidden === false); lemb(); };
-$('#bpdf').onclick = () => abrirImportacao('pdf');
 $('#bcentral').onclick = () => abrirImportacao(cartoes.length ? 'pdf' : 'csv');
 $('#brecalc').onclick = () => sincronizarFaturas(true);
 $('#pfa').onchange = e => pfArquivo(e.target.files[0]);
