@@ -42,7 +42,6 @@ button{cursor:pointer}
 .row .t b,.row .t span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .t span{color:var(--mut);font-size:.85rem}
 .empty{padding:28px 16px;text-align:center;color:var(--mut)}
-.fab{position:fixed;right:max(16px,calc(50% - 304px));bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;border:0;background:var(--pri);color:var(--onpri);font-size:2rem;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 dialog{border:0;border-radius:16px;padding:20px;width:min(440px,calc(100vw - 24px));background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 label{display:block;margin:12px 0 4px;font-size:.9rem;color:var(--mut)}
@@ -92,7 +91,6 @@ input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-ra
 .chips{display:flex;gap:6px;margin:0 0 10px}
 .chips button{padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:.85rem}
 .chips button[aria-pressed=true]{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
-.fab{display:grid;place-items:center}
 .sair{display:inline-flex;align-items:center;gap:6px}
 .acts button,.seg button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 dialog h2{display:flex;align-items:center;gap:8px}
@@ -118,6 +116,51 @@ body.oculto .hero .big.num{filter:blur(11px)}
 #import-lote button,#pfdesfazer{min-height:44px}
 #import-lote button{padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 @media(max-width:480px){#dpf{padding:14px}#import-grid{grid-template-columns:1fr}#import-totais div{padding:7px}#import-lote{grid-template-columns:1fr}}
+#app{max-width:1160px;padding:14px clamp(12px,3vw,28px) calc(28px + env(safe-area-inset-bottom))}
+#app .topo{padding:3px 0 12px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.inicio-titulo,.inicio-lanc-cabecalho{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.inicio-titulo{margin-bottom:14px}
+.inicio-titulo h1{font-size:clamp(1.55rem,4vw,2.25rem);letter-spacing:-.045em;margin:0}
+.mes-seletor{display:flex;align-items:center;gap:2px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:2px}
+.mes-seletor .ic{width:36px;height:40px;display:grid;place-items:center;flex:none}
+#mesn{min-width:112px;text-align:center;font-size:.875rem;font-weight:650}
+#mesn::first-letter{text-transform:uppercase}
+#app .hero{border-radius:22px;padding:22px 24px;margin:0 0 12px;box-shadow:0 10px 24px #0002}
+#app .hero .big{font-size:clamp(2rem,6vw,3rem);line-height:1.15;margin:6px 38px 8px 0;overflow-wrap:anywhere}
+#app .hero .olho{right:15px;top:15px}
+#app .indicadores{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+#app .duo div{min-width:0}
+#app .duo b{overflow-wrap:anywhere}
+.inicio-conteudo{display:grid;grid-template-columns:minmax(255px,1fr) minmax(0,2fr);gap:16px;align-items:start}
+.inicio-lateral{display:grid;gap:14px;min-width:0}
+.inicio-painel{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.inicio-painel h2{font-size:1.1rem;letter-spacing:-.025em;margin:0 0 9px}
+.inicio-lanc-cabecalho{margin-bottom:12px}
+.inicio-lanc-cabecalho h2{margin:0}
+.inicio-novo{display:inline-flex;gap:6px;align-items:center;justify-content:center;min-height:44px;padding:7px 12px;border:1px solid var(--pri);border-radius:10px;background:var(--pri);color:var(--onpri);font-size:.85rem;font-weight:650;text-align:center}
+#inicio-sem-venc{color:var(--mut);font-size:.88rem;margin:0 0 6px}
+#app .acoes{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:9px}
+#app .ac{flex-direction:row;justify-content:flex-start;text-align:left;min-height:46px;padding:5px 7px;font-size:.8rem;overflow-wrap:anywhere}
+#app .ac .ib{width:30px;height:30px;flex:none;border-radius:8px}
+#app .ac .ib .i{width:17px;height:17px}
+.inicio-atalhos summary{cursor:pointer;color:var(--pri);font-size:.875rem;padding:7px 0}
+.inicio-balanco .duo{margin:0}
+.inicio-balanco .duo div{padding:7px}
+.inicio-lancamentos .busca{min-width:0}
+@media(max-width:700px){
+  #app .topo{margin-bottom:12px}
+  #app .hero{padding:18px 15px}
+  #app .indicadores{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .inicio-conteudo{grid-template-columns:minmax(0,1fr);gap:12px}
+  .inicio-lateral{display:contents}
+  .inicio-vencimentos{order:0}
+  .inicio-lancamentos{order:1}
+  .inicio-atalhos{order:2}
+  .inicio-painel{padding:12px}
+  .inicio-novo{padding-inline:8px}
+  .mes-seletor .ic{width:28px}
+  #mesn{min-width:88px}
+}
 </style>
 </head>
 <body>
@@ -163,39 +206,41 @@ body.oculto .hero .big.num{filter:blur(11px)}
 </section>
 
 <main id="app" hidden>
-  <div class="topo"><svg class="logo-tema" width="34" height="34" aria-hidden="true" focusable="false"><use href="#logo-tema"/></svg><b>Meu Financeiro</b><button type="button" class="ic" id="config" aria-label="Configurações" aria-haspopup="dialog"><span data-i="gear" data-s="23"></span></button></div>
-  <button id="offb" type="button" class="offb" hidden></button>
-  <div class="nav">
-    <button class="ic" id="ant" aria-label="Mês anterior"><span data-i="chevL" data-s="22"></span></button>
-    <h1 id="mesn"></h1>
-    <button class="ic" id="prox" aria-label="Próximo mês"><span data-i="chevR" data-s="22"></span></button>
-  </div>
-  <div id="lemb" hidden style="background:var(--card);border:1px solid var(--line);border-radius:12px;margin:4px 0 8px;overflow:hidden">
+<div class="topo"><svg class="logo-tema" width="34" height="34" aria-hidden="true" focusable="false"><use href="#logo-tema"/></svg><b>Meu Financeiro</b><button type="button" class="ic" id="config" aria-label="Configurações" aria-haspopup="dialog"><span data-i="gear" data-s="23"></span></button></div>
+<button id="offb" type="button" class="offb" hidden></button>
+<div class="inicio-titulo"><h1>Visão geral</h1><div class="mes-seletor" aria-label="Selecionar mês"><button class="ic" id="ant" aria-label="Mês anterior"><span data-i="chevL" data-s="22"></span></button><span id="mesn" aria-live="polite"></span><button class="ic" id="prox" aria-label="Próximo mês"><span data-i="chevR" data-s="22"></span></button></div></div>
+<div class="hero"><button type="button" class="olho" id="olho" aria-label="Ocultar valores" aria-pressed="false"></button><small>Saldo previsto no fim do mês</small><div class="big num" id="res"></div><small>Realizado até agora: <span class="num" id="real"></span></small></div>
+<div class="duo indicadores"><div><small><span data-i="arrowDown" data-s="15"></span> Entradas</small><b class="in num" id="tin"></b></div>
+<div><small><span data-i="arrowUp" data-s="15"></span> Saídas</small><b class="out num" id="tout"></b></div>
+<div><small><span data-i="clock" data-s="15"></span> A receber</small><b class="in num" id="arec"></b></div>
+<div><small><span data-i="clock" data-s="15"></span> A pagar</small><b class="out num" id="apag"></b></div></div>
+<div class="inicio-conteudo">
+<aside class="inicio-lateral" aria-label="Vencimentos e atalhos">
+<section class="inicio-painel inicio-vencimentos" aria-labelledby="inicio-venc-titulo"><h2 id="inicio-venc-titulo">Vencimentos</h2>
+<div id="lemb" hidden style="background:var(--card);border:1px solid var(--line);border-radius:12px;margin:4px 0 8px;overflow:hidden">
     <button id="lembt" type="button" style="width:100%;text-align:left;padding:12px 14px;border:0;background:none;font-weight:600;display:flex;align-items:center;gap:6px"></button>
     <div id="lembl"></div>
   </div>
-  <div class="hero"><button type="button" class="olho" id="olho" aria-label="Ocultar valores" aria-pressed="false"></button><small>Saldo previsto no fim do mês</small><div class="big num" id="res"></div><small>Realizado até agora: <span class="num" id="real"></span></small></div>
-  <div class="duo">
-    <div><small><span data-i="landmark" data-s="15"></span> Saldo inicial</small><b class="num" id="sini"></b></div>
-    <div><small><span data-i="activity" data-s="15"></span> Resultado do mês</small><b class="num" id="sres"></b></div>
-    <div><small><span data-i="arrowDown" data-s="15"></span> Entradas</small><b class="in num" id="tin"></b></div>
-    <div><small><span data-i="arrowUp" data-s="15"></span> Saídas</small><b class="out num" id="tout"></b></div>
-    <div><small><span data-i="clock" data-s="15"></span> A receber</small><b class="in num" id="arec"></b></div>
-    <div><small><span data-i="clock" data-s="15"></span> A pagar</small><b class="out num" id="apag"></b></div>
-  </div>
-  <div class="acoes">
-    <button class="ac" id="bpain"><span class="ib" data-i="chart" data-s="22"></span>Painéis</button>
-    <button class="ac" id="borc"><span class="ib" data-i="target" data-s="22"></span>Orçamentos</button>
-    <button class="ac" id="bmeta"><span class="ib" data-i="flag" data-s="22"></span>Metas</button>
-    <button class="ac" id="bcontas"><span class="ib" data-i="wallet" data-s="22"></span>Contas</button>
-    <button class="ac" id="bcart"><span class="ib" data-i="card" data-s="22"></span>Cartões</button>
-    <button class="ac" id="bcat2"><span class="ib" data-i="tag" data-s="22"></span>Categorias</button>
-    <button class="ac" id="bcentral"><span class="ib" data-i="upload" data-s="22"></span>Importações</button>
-    <button class="ac" id="bbk"><span class="ib" data-i="backup" data-s="22"></span>Backup</button>
-  </div>
-  <button class="link" id="orcl" hidden style="margin:0 0 6px;text-decoration:none;color:var(--out);font-size:.9rem;text-align:left"></button>
-  <p id="fatl" class="num" style="margin:0 0 12px;font-size:.9rem;color:var(--mut)" hidden></p>
-  <div class="fbar">
+<p id="inicio-sem-venc">Nenhum lançamento pendente para os próximos dias.</p>
+<button class="link" id="orcl" hidden style="margin:0 0 6px;text-decoration:none;color:var(--out);font-size:.9rem;text-align:left"></button>
+<p id="fatl" class="num" style="margin:0 0 12px;font-size:.9rem;color:var(--mut)" hidden></p>
+</section>
+<section class="inicio-painel inicio-atalhos" aria-labelledby="inicio-atalhos-titulo"><h2 id="inicio-atalhos-titulo">Atalhos</h2>
+<div class="acoes"><button class="ac" id="bcontas"><span class="ib" data-i="wallet" data-s="22"></span>Contas</button>
+<button class="ac" id="bcart"><span class="ib" data-i="card" data-s="22"></span>Cartões</button>
+<button class="ac" id="bcentral"><span class="ib" data-i="upload" data-s="22"></span>Importações</button>
+<button class="ac" id="borc"><span class="ib" data-i="target" data-s="22"></span>Orçamentos</button></div>
+<details><summary>Mais ferramentas</summary><div class="acoes"><button class="ac" id="bpain"><span class="ib" data-i="chart" data-s="22"></span>Painéis</button>
+<button class="ac" id="bmeta"><span class="ib" data-i="flag" data-s="22"></span>Metas</button>
+<button class="ac" id="bcat2"><span class="ib" data-i="tag" data-s="22"></span>Categorias</button>
+<button class="ac" id="bbk"><span class="ib" data-i="backup" data-s="22"></span>Backup</button></div></details>
+<details class="inicio-balanco"><summary>Detalhes do saldo</summary><div class="duo"><div><small><span data-i="landmark" data-s="15"></span> Saldo inicial</small><b class="num" id="sini"></b></div>
+<div><small><span data-i="activity" data-s="15"></span> Resultado do mês</small><b class="num" id="sres"></b></div></div></details>
+</section>
+</aside>
+<section class="inicio-painel inicio-lancamentos" aria-labelledby="inicio-lanc-titulo">
+<div class="inicio-lanc-cabecalho"><h2 id="inicio-lanc-titulo">Lançamentos</h2><button class="inicio-novo" id="novo" type="button" aria-haspopup="dialog" hidden><span data-i="plus" data-s="18"></span> Novo lançamento</button></div>
+<div class="fbar">
     <div class="busca"><span data-i="search" data-s="18"></span><input id="fq" type="search" placeholder="Buscar lançamentos" aria-label="Buscar lançamentos" autocomplete="off"></div>
     <button class="fbtn" id="fbtn" type="button" aria-label="Mais filtros"><span data-i="sliders" data-s="20"></span><em id="fcount" hidden></em></button>
   </div>
@@ -204,9 +249,10 @@ body.oculto .hero .big.num{filter:blur(11px)}
   </div>
   <p id="finfo" hidden style="margin:0 0 8px;font-size:.85rem;color:var(--mut)"></p>
   <div class="list" id="lista"></div>
-  <button class="sair" id="sair"><span data-i="logout" data-s="16"></span> Sair da conta</button>
+</section>
+</div>
+<button class="sair" id="sair"><span data-i="logout" data-s="16"></span> Sair da conta</button>
 </main>
-<button class="fab" id="novo" aria-label="Novo lançamento" aria-haspopup="dialog" hidden><span data-i="plus" data-s="28"></span></button>
 
 <dialog id="dconfig" aria-labelledby="config-titulo">
   <h2 id="config-titulo">Configurações</h2>
@@ -1437,7 +1483,7 @@ function lembretes() {
   return todas().filter(l => l.status === 'pendente' && !l.cartao_id && dias(h, l.data) <= 3).map(l => ({ l, d: dias(h, l.data) })).sort((a, b) => a.d - b.d);
 }
 function lemb() {
-  const R = lembretes(), box = $('#lemb'); box.hidden = !R.length; if (!R.length) return;
+  const R = lembretes(), box = $('#lemb'); box.hidden = !R.length; $('#inicio-sem-venc').hidden = !!R.length; if (!R.length) return;
   const at = R.filter(x => x.d < 0).length, hj = R.filter(x => x.d === 0).length, pr = R.filter(x => x.d > 0).length;
   const aberto = lembAberto ?? (at + hj > 0);
   $('#lembt').innerHTML = ico('clock', 16) + ' ' + ico(aberto ? 'chevD' : 'chevR', 14) + ' Vencimentos: ' + [at && at + ' em atraso', hj && hj + ' para hoje', pr && pr + ' nos próximos dias'].filter(Boolean).join(' · ');
