@@ -108,6 +108,16 @@ dialog h2{display:flex;align-items:center;gap:8px}
 .olho{position:absolute;right:10px;top:10px;width:42px;height:42px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center}
 body.oculto .num{filter:blur(8px);user-select:none}
 body.oculto .hero .big.num{filter:blur(11px)}
+#dpf{width:min(690px,calc(100% - 20px));max-height:94dvh;overflow:auto}
+#import-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+#import-totais{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+#import-totais div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+#import-totais small,#dpf p{color:var(--mut)}
+#import-totais strong,#import-totais small{display:block;overflow-wrap:anywhere}
+#import-lote{display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px;margin-bottom:12px}
+#import-lote button,#pfdesfazer{min-height:44px}
+#import-lote button{padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+@media(max-width:480px){#dpf{padding:14px}#import-grid{grid-template-columns:1fr}#import-totais div{padding:7px}#import-lote{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -180,6 +190,7 @@ body.oculto .hero .big.num{filter:blur(11px)}
     <button class="ac" id="bcontas"><span class="ib" data-i="wallet" data-s="22"></span>Contas</button>
     <button class="ac" id="bcart"><span class="ib" data-i="card" data-s="22"></span>Cartões</button>
     <button class="ac" id="bcat2"><span class="ib" data-i="tag" data-s="22"></span>Categorias</button>
+    <button class="ac" id="bcentral"><span class="ib" data-i="upload" data-s="22"></span>Importações</button>
     <button class="ac" id="bbk"><span class="ib" data-i="backup" data-s="22"></span>Backup</button>
   </div>
   <button class="link" id="orcl" hidden style="margin:0 0 6px;text-decoration:none;color:var(--out);font-size:.9rem;text-align:left"></button>
@@ -329,16 +340,31 @@ body.oculto .hero .big.num{filter:blur(11px)}
   <div id="pb"></div>
   <div class="acts"><button type="button" id="pfechar">Fechar</button></div>
 </dialog>
-<dialog id="dpf" style="max-height:94vh;overflow:auto">
-  <h2><span data-i="file" data-s="20"></span> Importar fatura (PDF)</h2>
-  <label for="pfc">Cartão</label><select id="pfc"></select>
-  <label for="pfm">Mês de vencimento da fatura</label><input id="pfm" type="month">
-  <label for="pfa">Arquivo PDF da fatura</label><input id="pfa" type="file" accept="application/pdf">
-  <p id="pfs" style="color:var(--mut);font-size:.9rem;margin:10px 0 0">O PDF é lido aqui no seu aparelho e não é enviado para lugar nenhum.</p>
-  <button type="button" class="link" id="pfv" hidden style="margin:8px 0 0">Ver linhas lidas do PDF</button>
-  <pre id="pfd" hidden style="white-space:pre-wrap;word-break:break-word;font-size:.75rem;background:var(--bg);padding:8px;border-radius:8px;max-height:220px;overflow:auto;margin:6px 0"></pre>
+<dialog id="dpf" aria-labelledby="import-titulo">
+  <h2 id="import-titulo"><span data-i="file" data-s="20"></span> Central de Importação</h2>
+  <label for="pftipo">Tipo de arquivo</label>
+  <select id="pftipo"><option value="pdf">Fatura de cartão (PDF)</option><option value="csv">Lançamentos (CSV)</option><option value="ofx">Extrato bancário (OFX)</option></select>
+  <div id="import-grid">
+    <div id="import-cartao"><label for="pfc">Cartão</label><select id="pfc"></select></div>
+    <div id="import-mes"><label for="pfm">Mês de vencimento da fatura</label><input id="pfm" type="month"></div>
+    <div id="import-conta" hidden><label for="pfcnta">Conta de destino</label><select id="pfcnta"></select></div>
+  </div>
+  <label for="pfa">Arquivo</label><input id="pfa" type="file" accept=".pdf,application/pdf">
+  <p id="pfs" role="status"></p>
+  <div id="import-totais" hidden>
+    <div><small>Total no arquivo</small><strong id="pfarquivo"></strong></div>
+    <div><small>Total reconhecido</small><strong id="pflido"></strong></div>
+    <div><small>Total selecionado</small><strong id="pfselecionado"></strong></div>
+  </div>
+  <div id="import-lote" hidden>
+    <div><label for="pflote">Categoria em lote</label><select id="pflote"></select></div>
+    <button type="button" id="pfaplicar">Aplicar aos selecionados</button>
+  </div>
+  <button type="button" class="link" id="pfv" hidden>Ver linhas lidas do PDF</button>
+  <pre id="pfd" hidden style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto"></pre>
   <div id="pfl"></div>
-  <div class="acts"><button type="button" id="pfx">Cancelar</button><button type="button" class="ok" id="pfok" disabled>Importar</button></div>
+  <div class="acts"><button type="button" id="pfx">Fechar</button><button type="button" class="ok" id="pfok" disabled>Importar</button></div>
+  <button type="button" class="link" id="pfdesfazer" hidden>Desfazer a última importação neste aparelho</button>
 </dialog>
 <dialog id="dk">
   <form id="fk">
@@ -904,26 +930,6 @@ function csvLinhas(t) {
   t = t.replace(/^\ufeff/, ''); const sep = t.split(/\r?\n/)[0].includes(';') ? ';' : ',';
   return t.split(/\r?\n/).filter(x => x.trim()).map(l => { const o = []; let c = '', q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === sep && !q) { o.push(c); c = ''; } else c += ch; } o.push(c); return o.map(s => s.trim()); });
 }
-async function importarCsv(file) {
-  const L = csvLinhas(await file.text()); if (L.length && /^tipo$/i.test(L[0][0])) L.shift();
-  const rows = [], ign = [];
-  L.forEach((c, i) => {
-    const t = /^s/i.test(c[0]) ? 'saida' : /^e/i.test(c[0]) ? 'entrada' : null;
-    let d = c[1] || ''; const m = d.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if (m) d = m[3] + '-' + m[2] + '-' + m[1];
-    const v = parseValor(c[4] || '');
-    if (!t || !/^\d{4}-\d{2}-\d{2}$/.test(d) || !v) return ign.push(i + 1);
-    const cat = cats.find(x => x.tipo === t && x.nome.toLowerCase() === (c[2] || '').toLowerCase());
-    rows.push({ id: crypto.randomUUID(), tipo: t, data: d, valor_centavos: v, categoria_id: cat?.id || null, descricao: c[3] || null, status: /^(pend|a pagar|a receber)/i.test(c[5] || '') ? 'pendente' : 'pago' });
-  });
-  if (!rows.length) return toast('Nenhuma linha válida. Use o modelo de CSV.');
-  if (!confirm('Importar ' + rows.length + ' lançamentos' + (ign.length ? ' (' + ign.length + ' linhas ignoradas: ' + ign.slice(0, 8).join(', ') + ')' : '') + '?')) return;
-  if (!navigator.onLine) { rows.forEach(r => queue(r)); await loadLans(); return toast('Sem conexão: ' + rows.length + ' lançamentos salvos no aparelho e enviados quando voltar.'); }
-  for (let i = 0; i < rows.length; i += 200) {
-    const { error } = await sb.from('lancamentos').insert(rows.slice(i, i + 200));
-    if (error) return toast('Falha ao importar: ' + error.message);
-  }
-  await loadLans(); toast(rows.length + ' lançamentos importados.');
-}
 function infoBackup() {
   const u = localStorage.getItem('cf_ult_backup');
   $('#bkinfo').textContent = u ? 'Último backup neste aparelho: ' + u.split('-').reverse().join('/') + '.' : 'Nenhum backup feito neste aparelho ainda.';
@@ -1034,7 +1040,7 @@ function parseFatura(L, vencMes, cartaoId, dataFech) {
     '$1\n'
   ).split('\n') : [l]);
   let finalCartao = '', totalPan = 0;
-  const conciliados = new Set();
+  const conciliados = new Set(), existentes = todas();
   const [vy, vm] = vencMes.split('-').map(Number), itens = []; let ign = 0, tg = 0, tf = 0, cred = 0;
   const tirarParcela = d => {
     const pm = d.match(/\(?\b(?:parc(?:ela)?\.?\s*)?(\d{1,3})\s*(?:\/|de)\s*(\d{1,3})\)?\s*$/i) || d.match(/parc(?:ela)?\.?\s*(\d{1,3})\s*(?:\/|de)\s*(\d{1,3})/i) || d.match(/\b(\d{1,3})\s+de\s+(\d{1,3})\b/i);
@@ -1043,7 +1049,7 @@ function parseFatura(L, vencMes, cartaoId, dataFech) {
   };
   const novo = (data, desc, valor, extra) => {
     const t = tirarParcela(desc);
-    const existente = lans.find(l => l.cartao_id === cartaoId && l.valor_centavos === valor &&
+    const existente = existentes.find(l => l.cartao_id === cartaoId && l.valor_centavos === valor &&
       (l.tipo === 'entrada') === !!extra?.credito && (pan
         ? !conciliados.has(l.id) &&
           (l.data === data || (l.data === dataFech && l.descricao?.endsWith(' (compra em ' + data.slice(8) + '/' + data.slice(5, 7) + ')'))) &&
@@ -1094,24 +1100,42 @@ function parseFatura(L, vencMes, cartaoId, dataFech) {
   }
   return { itens, ign, total: tg || totalPan || tf, cred };
 }
+let importando = false, arquivoImportacao = null, revisaoImportacao = 0;
+const chaveUltimaImportacao = () => key('ultimaImportacao');
+const totalImportacao = itens => itens.reduce((s, i) => s +
+  (i.credito || i.tipo === 'saida' ? -i.valor : i.valor), 0);
 function pfResumo() {
-  const sel = pfItens.filter(i => i.on), soma = sel.reduce((s, i) => s + (i.credito ? -i.valor : i.valor), 0);
-  $('#pfok').disabled = !sel.length; $('#pfok').textContent = sel.length ? 'Importar ' + sel.length + (sel.length === 1 ? ' compra' : ' compras') : 'Importar';
-  $('#pfv').hidden = !pfLinhas;
-  const mostrar = !!pfLinhas && (pfVer || !pfItens.length), pd = $('#pfd'); pd.hidden = !mostrar;
-  if (mostrar) { const com = pfLinhas.filter(l => /\d[\d.]*,\d{2}/.test(l)); pd.textContent = (com.length ? com : pfLinhas).slice(0, 40).join('\n'); }
-  if (!pfLinhas) return;
-  $('#pfs').textContent = !pfItens.length
-    ? 'Não encontrei compras neste PDF. Abaixo estão as linhas com valores que consegui ler. Se elas não mostram as suas compras, me mande uma captura delas, trocando nomes e valores por exemplos.'
-    : sel.length + ' de ' + pfItens.length + ' compras selecionadas · soma ' + fmt(soma) + (pfTotal ? ' · total no PDF: ' + fmt(pfTotal) + (Math.abs(soma - pfTotal) < 1 ? ' ✓ confere' : ' (não bate: confira as linhas)') : '') + (pfIgn ? ' · ' + pfIgn + ' linhas ignoradas (pagamentos e créditos)' : '') + '.';
+  const itens = pfItens.filter(i => i.on);
+  const pdf = $('#pftipo').value === 'pdf';
+  const reconhecido = totalImportacao(pfItens), selecionado = totalImportacao(itens);
+  const duplicados = pfItens.filter(i => i.dup).length;
+  $('#pfok').disabled = importando || !itens.length ||
+    (pdf ? !$('#pfc').value || !$('#pfm').value : !$('#pfcnta').value);
+  $('#pfok').textContent = itens.length ? 'Importar ' + itens.length : 'Importar';
+  $('#pfv').hidden = !pdf || !pfLinhas;
+  $('#pfd').hidden = !pdf || !pfLinhas || (!pfVer && pfItens.length > 0);
+  if (!$('#pfd').hidden) $('#pfd').textContent = pfLinhas.slice(0, 40).join('\n');
+  $('#import-totais').hidden = $('#import-lote').hidden = !pfItens.length;
+  $('#pfdesfazer').hidden = !lerLS(chaveUltimaImportacao(), []).length;
+  $('#pfarquivo').textContent = pfTotal === null ? 'Não informado' : fmt(pfTotal);
+  $('#pflido').textContent = fmt(reconhecido);
+  $('#pfselecionado').textContent = fmt(selecionado);
+  if (!arquivoImportacao) return;
+  const mensagens = [
+    pfItens.length ? itens.length + ' de ' + pfItens.length + ' selecionados' : 'Nenhum lançamento reconhecido',
+    duplicados ? duplicados + (duplicados === 1 ? ' possível duplicidade' : ' possíveis duplicidades') : '',
+    pfIgn ? pfIgn + (pfIgn === 1 ? ' linha ignorada' : ' linhas ignoradas') : '',
+    pfTotal !== null && pfItens.length ? (pfTotal === reconhecido ? 'Total reconhecido confere' : 'Diferença no total: ' + fmt(pfTotal - reconhecido)) : ''
+  ];
+  $('#pfs').textContent = mensagens.filter(Boolean).join(' · ') + '.';
 }
 function pfRender() {
   const box = $('#pfl'); box.textContent = '';
-  const cAtual = cartoes.find(x => x.id === $('#pfc').value);
+  const cAtual = $('#pftipo').value === 'pdf' && cartoes.find(x => x.id === $('#pfc').value);
   pfItens.forEach(it => {
     const w = document.createElement('div'); w.style.cssText = 'border-top:1px solid var(--line);padding:10px 0;display:grid;gap:6px';
     const l1 = document.createElement('div'); l1.style.cssText = 'display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center';
-    const ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = it.on; ck.style.cssText = 'width:22px;height:22px'; ck.setAttribute('aria-label', 'Importar esta compra');
+    const ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = it.on; ck.style.cssText = 'width:22px;height:22px'; ck.setAttribute('aria-label', 'Importar este lançamento');
     ck.onchange = () => { it.on = ck.checked; pfResumo(); };
     const dt = document.createElement('input'); dt.type = 'date'; dt.value = it.data; dt.onchange = () => { it.data = dt.value; };
     const vl = document.createElement('input'); vl.inputMode = 'numeric'; vl.value = formatarCentavos(it.valor); prepararCampoMoeda(vl);
@@ -1119,53 +1143,201 @@ function pfRender() {
     l1.append(ck, dt, vl);
     const ds = document.createElement('input'); ds.maxLength = 120; ds.value = it.desc; ds.oninput = () => { it.desc = ds.value; };
     const ct = document.createElement('select');
-    for (const [v, n] of [['', 'Sem categoria'], ...cats.filter(c => c.tipo === 'saida').map(c => [c.id, c.nome])]) { const o = document.createElement('option'); o.value = v; o.textContent = n; ct.append(o); }
+    for (const [v, n] of [['', 'Sem categoria'], ...cats.filter(c => c.tipo === (it.tipo || 'saida') && !it.credito).map(c => [c.id, c.nome])]) { const o = document.createElement('option'); o.value = v; o.textContent = n; ct.append(o); }
     ct.value = it.cat; ct.onchange = () => { it.cat = ct.value; };
     w.append(l1, ds, ct);
-    const nota = [it.finalCartao ? 'Cartão final ' + it.finalCartao : '', it.credito ? 'Crédito ou estorno: abate o valor da fatura.' : '', it.pt ? 'Parcela ' + it.pn + ' de ' + it.pt : '', it.semData ? 'Sem data na fatura: usei a data de fechamento.' : '', (cAtual && pfRef && it.data && cicloFatura(cAtual, it.data).ref !== pfRef) ? 'A data original cai em outra fatura. Vou registrar em ' + pfFech.split('-').reverse().slice(0, 2).join('/') + ' (fechamento) para entrar nesta fatura.' : '', it.dup ? 'Já existe um lançamento igual neste cartão (desmarcado).' : ''].filter(Boolean).join(' · ');
+    ds.setAttribute('aria-label', 'Descrição do lançamento');
+    dt.setAttribute('aria-label', 'Data do lançamento');
+    vl.setAttribute('aria-label', 'Valor do lançamento');
+    ct.setAttribute('aria-label', 'Categoria do lançamento');
+    const nota = [it.tipo === 'entrada' ? 'Entrada' : it.tipo === 'saida' ? 'Saída' : '', it.finalCartao ? 'Cartão final ' + it.finalCartao : '', it.credito ? 'Crédito ou estorno: abate o valor da fatura.' : '', it.pt ? 'Parcela ' + it.pn + ' de ' + it.pt : '', it.semData ? 'Sem data na fatura: usei a data de fechamento.' : '', (cAtual && pfRef && it.data && cicloFatura(cAtual, it.data).ref !== pfRef) ? 'A data original cai em outra fatura. Vou registrar em ' + pfFech.split('-').reverse().slice(0, 2).join('/') + ' (fechamento) para entrar nesta fatura.' : '', it.dup ? 'Possível duplicidade · desmarcada para revisão.' : ''].filter(Boolean).join(' · ');
     if (nota) { const s = document.createElement('small'); s.style.color = it.dup ? 'var(--warn)' : 'var(--mut)'; s.textContent = nota; w.append(s); }
     box.append(w);
   });
   pfResumo();
 }
+
+function lerExtratoImportacao(texto, formato) {
+  const itens = [];
+  let ign = 0;
+  const dataValida = d => {
+    const t = new Date(d + 'T00:00:00Z');
+    return /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(t) && t.toISOString().slice(0, 10) === d;
+  };
+  const incluir = (tipo, data, valor, desc, categoria, status = 'pago') => {
+    if (!tipo || !dataValida(data) || !Number.isSafeInteger(valor) || valor <= 0) { ign++; return; }
+    const cat = cats.find(x => x.tipo === tipo && categoria && norm(x.nome) === norm(categoria));
+    itens.push({ tipo, data, valor, desc, cat: cat?.id || (tipo === 'saida' ? catPalpite(desc) : ''), status, on: true });
+  };
+  if (formato === 'csv') {
+    const linhas = csvLinhas(texto);
+    if (/^tipo$/i.test(linhas[0]?.[0] || '')) linhas.shift();
+    for (const [t, d = '', cat, desc = '', v, st = ''] of linhas) {
+      const data = d.replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, '$3-$2-$1');
+      incluir(/^s/i.test(t) ? 'saida' : /^e/i.test(t) ? 'entrada' : null,
+        data, parseValor(v || ''), desc, cat, /^(pend|a pagar|a receber)/i.test(st) ? 'pendente' : 'pago');
+    }
+  } else {
+    const campo = (linha, tag) => linha.match(new RegExp('<' + tag + '>\\s*([^<\\r\\n]+)', 'i'))?.[1].trim() || '';
+    for (const [, linha] of texto.matchAll(/<STMTTRN>([\s\S]*?)(?=<\/STMTTRN>|<STMTTRN>|<\/BANKTRANLIST>|$)/gi)) {
+      const data = campo(linha, 'DTPOSTED').slice(0, 8).replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3');
+      const valor = Math.round(Number(campo(linha, 'TRNAMT').replace(',', '.')) * 100);
+      const nome = campo(linha, 'NAME'), memo = campo(linha, 'MEMO');
+      incluir(valor < 0 ? 'saida' : 'entrada', data, Math.abs(valor),
+        [nome, memo !== nome && memo].filter(Boolean).join(' · '));
+    }
+  }
+  return { itens, ign };
+}
 function pfParse() {
-  if (!pfLinhas) return;
-  const vm = $('#pfm').value || hoje().slice(0, 7), c = cartoes.find(x => x.id === $('#pfc').value);
-  const r = parseFatura(pfLinhas, vm, $('#pfc').value, dataFechamento(pfLinhas, vm, c));
-  pfFech = dataFechamento(pfLinhas, vm, c); pfRef = c ? cicloFatura(c, pfFech).ref : null;
-  pfItens = r.itens; pfIgn = r.ign; pfTotal = r.total; pfCred = r.cred; pfRender();
+  const formato = $('#pftipo').value;
+  if (!arquivoImportacao) return;
+  pfTotal = null;
+  if (formato === 'pdf') {
+    if (!pfLinhas) return;
+    const vm = $('#pfm').value || hoje().slice(0, 7), c = cartoes.find(x => x.id === $('#pfc').value);
+    pfFech = dataFechamento(pfLinhas, vm, c);
+    pfRef = c ? cicloFatura(c, pfFech).ref : null;
+    const r = parseFatura(pfLinhas, vm, $('#pfc').value, pfFech);
+    pfItens = r.itens; pfIgn = r.ign; pfTotal = r.total || null;
+  } else {
+    const r = lerExtratoImportacao(arquivoImportacao.texto, formato);
+    pfItens = r.itens; pfIgn = r.ign;
+    const usados = new Set();
+    const existentes = todas();
+    for (const it of pfItens) {
+      const igual = existentes.find(l => !usados.has(l.id) && !l.cartao_id &&
+        l.conta_id === $('#pfcnta').value && l.tipo === it.tipo && l.data === it.data &&
+        l.valor_centavos === it.valor && norm(l.descricao || '') === norm(it.desc));
+      if (igual) { usados.add(igual.id); it.dup = true; it.on = false; }
+    }
+  }
+  const lote = $('#pflote');
+  lote.replaceChildren(new Option('Escolher categoria', ''));
+  for (const c of cats) lote.append(new Option(c.nome + (c.tipo === 'entrada' ? ' · Entrada' : ' · Saída'), c.id));
+  pfRender();
 }
 async function pfArquivo(f) {
-  if (!f) return;
-  pfVer = false; $('#pfs').textContent = 'Lendo o PDF…'; $('#pfl').textContent = ''; pfLinhas = null; pfItens = []; pfResumo();
-  try { pfLinhas = await linhasDoPdf(f); } catch (e) { $('#pfs').textContent = ''; return toast('Não foi possível ler o PDF: ' + (e.message || e)); }
-  if (!pfLinhas.length) { $('#pfs').textContent = 'Este PDF não tem texto (parece uma foto escaneada), então não consigo ler.'; return; }
-  const v = achaVenc(pfLinhas); if (v) $('#pfm').value = v;
-  pfParse();
+  if (!f || importando) return;
+  const revisao = ++revisaoImportacao;
+  const formato = $('#pftipo').value;
+  pfVer = false; pfLinhas = null; pfItens = []; pfTotal = null; pfIgn = 0; arquivoImportacao = null;
+  pfRender(); $('#pfs').textContent = 'Lendo o arquivo…';
+  try {
+    let linhas, texto;
+    if (formato === 'pdf') linhas = await linhasDoPdf(f);
+    else {
+      const bytes = await f.arrayBuffer();
+      try { texto = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+      catch { texto = new TextDecoder('windows-1252').decode(bytes); }
+    }
+    if (revisao !== revisaoImportacao) return;
+    if (linhas && !linhas.length) { $('#pfs').textContent = 'O PDF não contém texto selecionável.'; return; }
+    pfLinhas = linhas || null;
+    arquivoImportacao = { texto };
+    const vencimento = linhas && achaVenc(linhas);
+    if (vencimento) $('#pfm').value = vencimento;
+    pfParse();
+  } catch (e) {
+    if (revisao === revisaoImportacao) $('#pfs').textContent = 'Não foi possível ler o arquivo: ' + e.message;
+  }
+}
+
+function pfOcupado(ocupado) {
+  importando = ocupado;
+  for (const id of ['pftipo', 'pfa', 'pfc', 'pfm', 'pfcnta', 'pfx', 'pfdesfazer', 'pfaplicar', 'pflote']) $('#' + id).disabled = ocupado;
+  $('#pfl').inert = ocupado;
+  pfResumo();
 }
 async function pfImportar() {
-  const c = cartoes.find(x => x.id === $('#pfc').value); if (!c) return toast('Escolha o cartão.');
-  const rows = pfItens.filter(i => i.on && i.valor > 0 && i.data).map(i => {
-    const fora = pfRef && cicloFatura(c, i.data).ref !== pfRef, orig = i.data.split('-').reverse().slice(0, 2).join('/');
-    return { id: crypto.randomUUID(), tipo: i.credito ? 'entrada' : 'saida', data: fora ? pfFech : i.data, valor_centavos: i.valor, status: 'pago', conta_id: null,
-      cartao_id: c.id, categoria_id: i.credito ? null : (i.cat || null), descricao: ((i.desc.trim() || 'Compra') + (fora ? ' (compra em ' + orig + ')' : '')), parcela_n: i.pn, parcela_total: i.pt };
+  if (importando || $('#pfok').disabled) return;
+  const pdf = $('#pftipo').value === 'pdf', cartao = cartoes.find(x => x.id === $('#pfc').value);
+  const conta = $('#pfcnta').value, usuario = uid;
+  const selecionados = pfItens.filter(i => i.on && i.valor > 0 && i.data);
+  if (!selecionados.length || (pdf && !cartao) || (!pdf && !conta)) return;
+  const rows = selecionados.map(i => {
+    const fora = pdf && pfRef && cicloFatura(cartao, i.data).ref !== pfRef;
+    const orig = i.data.split('-').reverse().slice(0, 2).join('/');
+    return { id: crypto.randomUUID(), tipo: i.credito ? 'entrada' : i.tipo || 'saida',
+      data: fora ? pfFech : i.data, valor_centavos: i.valor, status: i.status || 'pago',
+      conta_id: pdf ? null : conta, cartao_id: pdf ? cartao.id : null,
+      categoria_id: i.credito ? null : i.cat || null,
+      descricao: (i.desc.trim() || (pdf ? 'Compra' : 'Lançamento')) + (fora ? ' (compra em ' + orig + ')' : ''),
+      parcela_n: i.pn || null, parcela_total: i.pt || null };
   });
-  if (!rows.length) return;
-  if (!navigator.onLine) { rows.forEach(r => queue(r)); toast('Sem conexão: salvo no aparelho e enviado quando voltar.'); }
-  else {
-    const { error } = await sb.from('lancamentos').insert(rows);
-    if (error) return toast('Não foi possível importar: ' + error.message);
-    toast(rows.length + ' compras importadas.');
+  pfOcupado(true);
+  const chave = chaveUltimaImportacao();
+  const salvos = [];
+  try {
+    for (let i = 0; i < rows.length; i += 200) {
+      if (usuario !== uid) throw new Error('A sessão mudou.');
+      const lote = rows.slice(i, i + 200);
+      const { error } = navigator.onLine ? await sb.from('lancamentos').upsert(lote) : { error: new Error('offline') };
+      if (error) {
+        if (navigator.onLine && !ehRede(error)) throw error;
+        lote.forEach(queue);
+      }
+      salvos.push(...lote.map(r => r.id));
+      guardaLS(chave, JSON.stringify(salvos));
+      selecionados.slice(i, i + lote.length).forEach(it => { it.on = false; it.dup = true; });
+    }
+    toast(salvos.length + (salvos.length === 1 ? ' lançamento importado.' : ' lançamentos importados.'));
+  } catch (e) {
+    toast((salvos.length ? salvos.length + ' importados. ' : '') + 'Falha ao importar: ' + e.message);
+  } finally {
+    pfOcupado(false); pfRender(); await loadLans();
   }
-  $('#dpf').close(); loadLans();
 }
-function abrirImportacao() {
-  if (!cartoes.length) return toast('Cadastre um cartão primeiro.');
-  $('#dk').close(); pfLinhas = null; pfItens = []; $('#pfl').textContent = ''; $('#pfa').value = ''; $('#pfm').value = hoje().slice(0, 7);
-  const s = $('#pfc'); s.textContent = '';
-  for (const c of cartoes) { const o = document.createElement('option'); o.value = c.id; o.textContent = c.nome; s.append(o); }
-  $('#pfs').textContent = 'O PDF é lido aqui no seu aparelho e não é enviado para lugar nenhum.'; pfResumo(); $('#dpf').showModal();
+$('#pfdesfazer').onclick = async () => {
+  if (importando || enviando || !navigator.onLine) return toast('Conecte-se e aguarde a sincronização para desfazer.');
+  const chave = chaveUltimaImportacao(), ids = lerLS(chave, []), usuario = uid;
+  if (!ids.length || !confirm('Desfazer a última importação e excluir os lançamentos desse lote?')) return;
+  pfOcupado(true); enviando = true;
+  try {
+    for (let i = 0; i < ids.length; i += 100) {
+      if (usuario !== uid) throw new Error('A sessão mudou.');
+      const lote = ids.slice(i, i + 100);
+      const { error } = await sb.from('lancamentos').delete().in('id', lote);
+      if (error) throw error;
+      setPend(pend().filter(p => !lote.includes(p.id)));
+      guardaLS(chave, JSON.stringify(ids.slice(i + lote.length)));
+    }
+    toast('Última importação desfeita.'); 
+  } catch (e) { toast('Não foi possível concluir. Você pode tentar desfazer novamente.'); }
+  finally { enviando = false; pfOcupado(false); await loadLans(); pfParse(); }
+};
+$('#pfaplicar').onclick = () => {
+  const cat = cats.find(c => c.id === $('#pflote').value);
+  if (!cat) return toast('Escolha uma categoria.');
+  const itens = pfItens.filter(i => i.on && !i.credito && (i.tipo || 'saida') === cat.tipo);
+  if (!itens.length) return toast('Nenhum lançamento selecionado compatível com essa categoria.');
+  itens.forEach(i => { i.cat = cat.id; }); pfRender();
+  toast('Categoria aplicada a ' + itens.length + (itens.length === 1 ? ' lançamento.' : ' lançamentos.'));
+};
+function formatoImportacao() {
+  revisaoImportacao++; arquivoImportacao = null; pfLinhas = null;
+  pfItens = []; pfTotal = null; pfIgn = 0; pfVer = false;
+  const formato = $('#pftipo').value, pdf = formato === 'pdf';
+  $('#import-cartao').hidden = $('#import-mes').hidden = !pdf;
+  $('#import-conta').hidden = pdf;
+  $('#pfa').value = '';
+  $('#pfa').accept = pdf ? '.pdf,application/pdf' : formato === 'csv' ? '.csv,text/csv' : '.ofx,.qfx';
+  $('#pfs').textContent = pdf && !cartoes.length ? 'Cadastre um cartão para importar faturas.'
+    : !pdf && !contas.length ? 'Cadastre uma conta para importar lançamentos.' : 'Selecione um arquivo para revisar antes de importar.';
+  pfRender();
 }
+function abrirImportacao(formato = 'pdf') {
+  $('#dk').close(); $('#dbk').close();
+  $('#pfc').replaceChildren(...cartoes.map(c => new Option(c.nome, c.id)));
+  $('#pfcnta').replaceChildren(...contas.map(c => new Option(c.nome, c.id)));
+  $('#pfm').value = hoje().slice(0, 7);
+  $('#pftipo').value = formato;
+  formatoImportacao();
+  $('#dpf').showModal();
+}
+$('#pftipo').onchange = formatoImportacao;
+$('#pfcnta').onchange = pfParse;
+$('#dpf').addEventListener('cancel', e => { if (importando) e.preventDefault(); });
 
 // ---- gerenciar categorias ----
 let ctTipo = 'saida', ctEdit = null;
@@ -1655,12 +1827,13 @@ $('#bexp').onclick = exportarJson;
 $('#bcsv').onclick = exportarCsv;
 $('#bmod').onclick = () => baixar('modelo-importacao.csv', '\ufefftipo;data;categoria;descricao;valor;situacao\r\nsaida;15/11/2026;Mercado;Compras do mês;350,00;pago\r\nentrada;05/11/2026;Trabalho fixo;Salário;4500,00;pendente', 'text/csv');
 $('#bres').onclick = () => { $('#arq').dataset.modo = 'json'; $('#arq').click(); };
-$('#bimp').onclick = () => { $('#arq').dataset.modo = 'csv'; $('#arq').click(); };
-$('#arq').onchange = async e => { const f = e.target.files[0], m = e.target.dataset.modo; e.target.value = ''; if (f) await (m === 'json' ? restaurarJson(f) : importarCsv(f)); };
+$('#bimp').onclick = () => abrirImportacao('csv');
+$('#arq').onchange = async e => { const f = e.target.files[0], m = e.target.dataset.modo; e.target.value = ''; if (f && m === 'json') await restaurarJson(f); };
 $('#cpver').onclick = verComprovante;
 $('#cprem').onclick = () => { cpRemover = true; cpUI(editing); };
 $('#lembt').onclick = () => { lembAberto = !($('#lembl').hidden === false); lemb(); };
-$('#bpdf').onclick = abrirImportacao;
+$('#bpdf').onclick = () => abrirImportacao('pdf');
+$('#bcentral').onclick = () => abrirImportacao(cartoes.length ? 'pdf' : 'csv');
 $('#brecalc').onclick = () => sincronizarFaturas(true);
 $('#pfa').onchange = e => pfArquivo(e.target.files[0]);
 $('#pfm').onchange = pfParse;
