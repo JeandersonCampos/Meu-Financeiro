@@ -370,7 +370,10 @@ body.oculto .hero .big.num{filter:blur(11px)}
   <form id="fk">
     <h2><span data-i="card" data-s="20"></span> Cartões de crédito</h2>
     <div id="lk"></div>
+    <details id="cartoes-opcoes" style="margin:10px 0">
+      <summary style="cursor:pointer;color:var(--pri);padding:6px 0">Mais opções</summary>
     <button type="button" class="link" id="brecalc" style="margin:0 0 8px;display:flex;align-items:center;justify-content:center;gap:6px"><span data-i="refresh" data-s="16"></span> Recalcular faturas</button>
+    </details>
     <label for="knome">Nome do cartão</label><input id="knome" maxlength="40" required>
     <label for="kfech">Dia de fechamento</label><input id="kfech" type="number" min="1" max="31" required>
     <label for="kven">Dia de vencimento</label><input id="kven" type="number" min="1" max="31" required>
@@ -1871,7 +1874,7 @@ $('#pfechar').onclick = () => $('#dpn').close();
 $('#pant').onclick = () => mudarPeriodo(-1);
 $('#pprox').onclick = () => mudarPeriodo(1);
 document.querySelectorAll('.seg2 button').forEach(b => b.onclick = () => { aba = b.dataset.p; painel(); });
-$('#bcart').onclick = () => { editarCartao(null); listarCartoes(); $('#dk').showModal(); };
+$('#bcart').onclick = () => { editarCartao(null); listarCartoes(); $('#cartoes-opcoes').open = false; $('#dk').showModal(); };
 $('#kfechar').onclick = () => $('#dk').close();
 $('#kexc').onclick = excluirCartao;
 $('#fk').onsubmit = salvarCartao;
