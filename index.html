@@ -206,7 +206,7 @@ body.oculto .hero .big.num{filter:blur(11px)}
   <div class="list" id="lista"></div>
   <button class="sair" id="sair"><span data-i="logout" data-s="16"></span> Sair da conta</button>
 </main>
-<button class="fab" id="novo" aria-label="Novo lançamento" hidden><span data-i="plus" data-s="28"></span></button>
+<button class="fab" id="novo" aria-label="Novo lançamento" aria-haspopup="dialog" hidden><span data-i="plus" data-s="28"></span></button>
 
 <dialog id="dconfig" aria-labelledby="config-titulo">
   <h2 id="config-titulo">Configurações</h2>
@@ -230,9 +230,18 @@ body.oculto .hero .big.num{filter:blur(11px)}
   <form method="dialog" class="acts"><button class="ok">Fechar</button></form>
 </dialog>
 
-<dialog id="dlg">
+<dialog id="escolher-lancamento" aria-labelledby="escolher-lancamento-titulo">
+  <h2 id="escolher-lancamento-titulo">O que você quer lançar?</h2>
+  <div class="acts">
+    <button type="button" id="nova-entrada" class="in"><span data-i="arrowDown" data-s="20"></span> Nova entrada</button>
+    <button type="button" id="nova-saida" class="out"><span data-i="arrowUp" data-s="20"></span> Nova saída</button>
+  </div>
+  <form method="dialog" class="acts"><button>Cancelar</button></form>
+</dialog>
+<dialog id="dlg" aria-labelledby="lancamento-titulo">
   <form id="fd">
-    <div class="seg" role="group" aria-label="Tipo">
+    <h2 id="lancamento-titulo">Lançamento</h2>
+    <div class="seg" id="tipo-edicao" role="group" aria-label="Tipo">
       <button type="button" data-t="saida"><span data-i="arrowUp" data-s="16"></span> Saída</button>
       <button type="button" data-t="entrada"><span data-i="arrowDown" data-s="16"></span> Entrada</button>
     </div>
@@ -766,8 +775,11 @@ function pcmudou() {
   el.textContent = (editing || $('#rep').value === '1' ? 'Esta compra entra' : 'A primeira compra entra') + ' na fatura que vence em ' + cicloFatura(c, $('#data').value).venc.split('-').reverse().join('/') + '.';
 }
 
-function abrir(l) {
+function abrir(l, novoTipo = 'saida') {
+  const tipoInicial = l?.tipo || novoTipo;
   editing = l || null;
+  $('#lancamento-titulo').textContent = l ? 'Editar lançamento' : tipoInicial === 'entrada' ? 'Nova entrada' : 'Nova saída';
+  $('#tipo-edicao').hidden = !l;
   $('#valor').value = formatarCentavos(l?.valor_centavos ?? 0);
   $('#data').value = l ? l.data : hoje();
   $('#desc').value = l?.descricao || '';
@@ -778,7 +790,7 @@ function abrir(l) {
   const pc = $('#pc'); pc.textContent = '';
   for (const [v, n] of [['', 'Conta ou dinheiro'], ...cartoes.map(c => [c.id, c.nome])]) { const o = document.createElement('option'); o.value = v; o.textContent = n; pc.append(o); }
   pc.value = l?.cartao_id || '';
-  setTipo(l ? l.tipo : 'saida');
+  setTipo(tipoInicial);
   if (l?.categoria_id) $('#cat').value = l.categoria_id;
   $('#exc').hidden = !l;
   $('#repbox').hidden = !!l; $('#rep').value = '1'; $('#rep').onchange();
@@ -1882,7 +1894,16 @@ $('#pc').onchange = pcmudou;
 $('#data').onchange = pcmudou;
 $('#cexc').onclick = excluirConta;
 $('#fc').onsubmit = salvarConta;
-$('#novo').onclick = () => abrir(null);
+const escolherLancamento = $('#escolher-lancamento');
+$('#novo').onclick = () => escolherLancamento.showModal();
+$('#nova-entrada').onclick = () => {
+  escolherLancamento.close();
+  abrir(null, 'entrada');
+};
+$('#nova-saida').onclick = () => {
+  escolherLancamento.close();
+  abrir(null, 'saida');
+};
 $('#canc').onclick = () => $('#dlg').close();
 $('#exc').onclick = excluir;
 $('#fd').onsubmit = salvar;
