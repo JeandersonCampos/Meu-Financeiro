@@ -988,14 +988,24 @@ async function linhasDoPdf(file) {
     rows.sort((a, b) => b.y - a.y).forEach(r => {
       let t = '', fim = null;
       for (const i of r.it.sort((a, b) => a.x - b.x)) {
-        if (fim !== null && i.x - fim > 1.2 && !/\s$/.test(t) && !/^\s/.test(i.s)) t += ' ';
+        if (fim !== null && i.x - fim > 10 && /^\s*\d{1,2}\s*\/\s*\d{1,2}(?!\d)/.test(i.s) &&
+            /^\d{1,2}\s*\/\s*\d{1,2}\b/.test(t.trim()) && RE_VALOR.test(t.trim())) {
+          out.push(normalizarLinhaFatura(t));
+          t = '';
+        }
+        if (t && fim !== null && i.x - fim > 1.2 && !/\s$/.test(t) && !/^\s/.test(i.s)) t += ' ';
         t += i.s; fim = i.x + i.w;
       }
-      out.push(t.replace(/[\u00a0\u2007\u202f]/g, ' ').replace(/[\u2212\u2013]/g, '-').replace(/\s+/g, ' ').trim());
+      out.push(normalizarLinhaFatura(t));
     });
   }
   await pdf.destroy();
   return out.filter(Boolean);
+}
+function normalizarLinhaFatura(linha) {
+  return linha.replace(/[\u00a0\u2007\u202f]/g, ' ').replace(/[\u2212\u2013]/g, '-')
+    .replace(/R\s+\$/gi, 'R$').replace(/(\d)\s*\/\s*(?=\d)/g, '$1/')
+    .replace(/\s+/g, ' ').trim();
 }
 function achaVenc(L) {
   for (let i = 0; i < L.length; i++) {
@@ -1016,12 +1026,13 @@ function dataFechamento(L, vencMes, c) {
   return ref + '-' + pad(Math.min(c.dia_fechamento, new Date(+ref.slice(0, 4), +ref.slice(5, 7), 0).getDate()));
 }
 function parseFatura(L, vencMes, cartaoId, dataFech) {
-  // O PAN posiciona duas compras na mesma altura da página.
-  const pan = L.some(l => /total de compras e despesas nesse cart[aã]o/i.test(l));
-  if (pan) L = L.flatMap(l => l.replace(
-    /((?:R\s*\$\s*)?-?\d[\d.]*,\d{2}(?:\s*(?:CR|C|D)\b)?)\s*(?=\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\s+\S)/gi,
+  const linhas = L.map(normalizarLinhaFatura);
+  const pan = linhas.some(l => /total de compras e despesas nesse cart[aã]o|lan[cç]amentos do cart[aã]o adicional|banco\s+pan\b/i.test(l));
+  // O leitor pode juntar duas compras mesmo quando o cabeçalho não é legível.
+  L = linhas.flatMap(l => RE_D1.test(l) ? l.replace(
+    /((?:R\$\s*)?-?\d[\d.]*,\d{2}(?:\s*(?:CR|C|D)\b)?)\s*(?=\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\s+\S)/gi,
     '$1\n'
-  ).split('\n'));
+  ).split('\n') : [l]);
   let finalCartao = '', totalPan = 0;
   const conciliados = new Set();
   const [vy, vm] = vencMes.split('-').map(Number), itens = []; let ign = 0, tg = 0, tf = 0, cred = 0;
