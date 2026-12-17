@@ -166,12 +166,17 @@ body.oculto .hero .big.num{filter:blur(11px)}
 .pf-categoria-opcoes{display:grid;gap:3px;max-height:190px;overflow:auto;padding:5px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-top:4px}
 .pf-categoria-opcoes button{min-height:40px;text-align:left;padding:7px 9px;border:0;border-radius:7px;background:var(--bg);color:var(--ink)}
 .pf-categoria-opcoes button[aria-pressed=true]{color:var(--onpri);background:var(--pri)}
-.filtro-pendentes{display:flex;align-items:center;gap:9px;position:relative;width:fit-content;min-height:44px;margin:0 0 8px;color:var(--ink);cursor:pointer}
+.lanc-filtros-rapidos{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin:0 0 10px}
+.lanc-filtros-rapidos .chips{margin:0}
+.filtro-pendentes{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;min-height:44px;margin:0;padding:6px 10px 6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:.875rem;font-weight:600;cursor:pointer}
+@media(max-width:700px){
+  .filtro-pendentes{flex:1 1 100%;min-height:48px}
+}
 .filtro-pendentes input{position:absolute;opacity:0;width:1px;height:1px}
-.filtro-pendentes-trilho{position:relative;display:inline-block;flex:none;width:42px;height:24px;border:1px solid var(--mut);border-radius:999px;background:var(--bg)}
+.filtro-pendentes-trilho{position:relative;display:inline-block;flex:none;width:44px;height:24px;border:1px solid var(--mut);border-radius:999px;background:var(--bg)}
 .filtro-pendentes-trilho::before{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--mut)}
 .filtro-pendentes input:checked + .filtro-pendentes-trilho{background:var(--pri);border-color:var(--pri)}
-.filtro-pendentes input:checked + .filtro-pendentes-trilho::before{left:21px;background:var(--onpri)}
+.filtro-pendentes input:checked + .filtro-pendentes-trilho::before{left:23px;background:var(--onpri)}
 .filtro-pendentes input:focus-visible + .filtro-pendentes-trilho{outline:2px solid var(--pri);outline-offset:3px}
 </style>
 </head>
@@ -256,10 +261,16 @@ body.oculto .hero .big.num{filter:blur(11px)}
     <div class="busca"><span data-i="search" data-s="18"></span><input id="fq" type="search" placeholder="Buscar lançamentos" aria-label="Buscar lançamentos" autocomplete="off"></div>
     <button class="fbtn" id="fbtn" type="button" aria-label="Mais filtros"><span data-i="sliders" data-s="20"></span><em id="fcount" hidden></em></button>
   </div>
+  <div class="lanc-filtros-rapidos">
   <div class="chips" role="group" aria-label="Tipo de lançamento">
     <button type="button" data-ft="">Todos</button><button type="button" data-ft="entrada">Entradas</button><button type="button" data-ft="saida">Saídas</button>
   </div>
-  <label class="filtro-pendentes"><input type="checkbox" id="somente-pendentes" role="switch"><span class="filtro-pendentes-trilho" aria-hidden="true"></span><span>Pagamentos pendentes</span></label>
+    <label class="filtro-pendentes">
+      <span>Pagamentos pendentes</span>
+      <input type="checkbox" id="somente-pendentes" role="switch">
+      <span class="filtro-pendentes-trilho" aria-hidden="true"></span>
+    </label>
+  </div>
   <p id="finfo" hidden style="margin:0 0 8px;font-size:.85rem;color:var(--mut)"></p>
   <div class="list" id="lista"></div>
 </section>
