@@ -166,6 +166,13 @@ body.oculto .hero .big.num{filter:blur(11px)}
 .pf-categoria-opcoes{display:grid;gap:3px;max-height:190px;overflow:auto;padding:5px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-top:4px}
 .pf-categoria-opcoes button{min-height:40px;text-align:left;padding:7px 9px;border:0;border-radius:7px;background:var(--bg);color:var(--ink)}
 .pf-categoria-opcoes button[aria-pressed=true]{color:var(--onpri);background:var(--pri)}
+.filtro-pendentes{display:flex;align-items:center;gap:9px;position:relative;width:fit-content;min-height:44px;margin:0 0 8px;color:var(--ink);cursor:pointer}
+.filtro-pendentes input{position:absolute;opacity:0;width:1px;height:1px}
+.filtro-pendentes-trilho{position:relative;display:inline-block;flex:none;width:42px;height:24px;border:1px solid var(--mut);border-radius:999px;background:var(--bg)}
+.filtro-pendentes-trilho::before{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--mut)}
+.filtro-pendentes input:checked + .filtro-pendentes-trilho{background:var(--pri);border-color:var(--pri)}
+.filtro-pendentes input:checked + .filtro-pendentes-trilho::before{left:21px;background:var(--onpri)}
+.filtro-pendentes input:focus-visible + .filtro-pendentes-trilho{outline:2px solid var(--pri);outline-offset:3px}
 </style>
 </head>
 <body>
@@ -251,8 +258,8 @@ body.oculto .hero .big.num{filter:blur(11px)}
   </div>
   <div class="chips" role="group" aria-label="Tipo de lançamento">
     <button type="button" data-ft="">Todos</button><button type="button" data-ft="entrada">Entradas</button><button type="button" data-ft="saida">Saídas</button>
-    <button type="button" id="somente-pendentes" aria-pressed="false">Pagamentos pendentes</button>
   </div>
+  <label class="filtro-pendentes"><input type="checkbox" id="somente-pendentes" role="switch"><span class="filtro-pendentes-trilho" aria-hidden="true"></span><span>Pagamentos pendentes</span></label>
   <p id="finfo" hidden style="margin:0 0 8px;font-size:.85rem;color:var(--mut)"></p>
   <div class="list" id="lista"></div>
 </section>
@@ -778,7 +785,7 @@ function render() {
   fl.hidden = !fv;
   if (fv) fl.textContent = 'Faturas do mês: ' + fmt(fv) + (pc === null ? ' · lance suas entradas para ver o percentual' : ' (' + pc + '% ' + ori + ') · ' + (pc <= 30 ? 'saudável' : pc <= 60 ? 'atenção' : pc < 80 ? 'alto' : 'crítico'));
   document.querySelectorAll('.chips [data-ft]').forEach(b => b.setAttribute('aria-pressed', !somentePendentes && b.dataset.ft === flt.tipo));
-  $('#somente-pendentes').setAttribute('aria-pressed', somentePendentes);
+  $('#somente-pendentes').checked = somentePendentes;
   const nf = nFiltros(), em = $('#fcount'); em.hidden = !nf; em.textContent = nf;
   const filtrando = !!(somentePendentes || flt.q || flt.tipo || nf), fi = $('#finfo'); fi.hidden = !filtrando;
   if (filtrando) fi.textContent = ML.length + (ML.length === 1 ? ' lançamento' : ' lançamentos') + (flt.todos ? ' em todos os meses' : ' neste mês') + ' com os filtros atuais' + (ML.length > 300 ? ' (mostrando os primeiros 300 por data)' : '') + '.';
@@ -2006,7 +2013,7 @@ $('#fq').oninput = e => { flt.q = e.target.value; render(); };
 document.querySelectorAll('.chips [data-ft]').forEach(b => {
   b.onclick = () => { somentePendentes = false; flt.tipo = b.dataset.ft; render(); };
 });
-$('#somente-pendentes').onclick = () => { somentePendentes = !somentePendentes; render(); };
+$('#somente-pendentes').onchange = e => { somentePendentes = e.currentTarget.checked; render(); };
 $('#fbtn').onclick = () => { preencherFiltros(); $('#dfl').showModal(); };
 $('#fst').onchange = () => { flt.st = $('#fst').value; render(); };
 $('#fcat').onchange = () => { flt.cat = $('#fcat').value; render(); };
