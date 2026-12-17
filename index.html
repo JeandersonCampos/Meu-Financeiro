@@ -59,7 +59,6 @@ input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-ra
 #login p{color:var(--mut);margin:0 0 12px}
 #msg{min-height:1.4em;margin-top:10px;font-size:.9rem;color:var(--out)}
 #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.9rem;max-width:90vw;display:none}
-.sair{border:0;background:none;color:var(--mut);margin-top:24px;text-decoration:underline}
 
 .i{flex:none}
 [data-i]{display:inline-flex;align-items:center;vertical-align:middle}
@@ -91,7 +90,9 @@ input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-ra
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .chips button{padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:.85rem}
 .chips button[aria-pressed=true]{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
-.sair{display:inline-flex;align-items:center;gap:6px}
+.config-sessao{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+#sair{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--out);font:inherit;font-weight:600}
+#sair:hover{background:var(--bg)}
 .acts button,.seg button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 dialog h2{display:flex;align-items:center;gap:8px}
 .ck{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:.95rem}
@@ -275,7 +276,6 @@ body.oculto .hero .big.num{filter:blur(11px)}
   <div class="list" id="lista"></div>
 </section>
 </div>
-<button class="sair" id="sair"><span data-i="logout" data-s="16"></span> Sair da conta</button>
 </main>
 
 <dialog id="dconfig" aria-labelledby="config-titulo">
@@ -297,6 +297,9 @@ body.oculto .hero .big.num{filter:blur(11px)}
   <div class="acts"><button type="button" id="config-bloqueio">Ativar desbloqueio do aparelho</button></div>
   <p id="config-msg" role="status" hidden></p>
   <div class="acts"><button type="button" id="bsenha"><span data-i="key" data-s="18"></span>Alterar senha</button></div>
+  <div class="config-sessao">
+    <button type="button" id="sair"><span data-i="logout" data-s="18" aria-hidden="true"></span> Sair da conta</button>
+  </div>
   <form method="dialog" class="acts"><button class="ok">Fechar</button></form>
 </dialog>
 
@@ -1996,7 +1999,12 @@ $('#snc').onclick = () => $('#dsn').close();
 $('#fsn').onsubmit = salvarSenha;
 $('#fl').onsubmit = e => { e.preventDefault(); auth(false); };
 $('#cad').onclick = () => auth(true);
-$('#sair').onclick = async () => { try { await sb.auth.signOut(navigator.onLine ? undefined : { scope: 'local' }); } catch {} localStorage.removeItem('cf_uid'); sair(); };
+$('#sair').onclick = async () => {
+  $('#dconfig').close();
+  try { await sb.auth.signOut(navigator.onLine ? undefined : { scope: 'local' }); } catch {}
+  localStorage.removeItem('cf_uid');
+  sair();
+};
 $('#ant').onclick = () => { mes = addMes(mes, -1); render(); };
 $('#prox').onclick = () => { mes = addMes(mes, 1); render(); };
 $('#bcontas').onclick = () => { editarConta(null); listarContas(); $('#dc').showModal(); };
