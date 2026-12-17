@@ -161,6 +161,11 @@ body.oculto .hero .big.num{filter:blur(11px)}
   .mes-seletor .ic{width:28px}
   #mesn{min-width:88px}
 }
+.pf-categoria{position:relative;min-width:0}
+.pf-categoria summary{cursor:pointer;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.pf-categoria-opcoes{display:grid;gap:3px;max-height:190px;overflow:auto;padding:5px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-top:4px}
+.pf-categoria-opcoes button{min-height:40px;text-align:left;padding:7px 9px;border:0;border-radius:7px;background:var(--bg);color:var(--ink)}
+.pf-categoria-opcoes button[aria-pressed=true]{color:var(--onpri);background:var(--pri)}
 </style>
 </head>
 <body>
@@ -412,11 +417,12 @@ body.oculto .hero .big.num{filter:blur(11px)}
     <div><small>Total selecionado</small><strong id="pfselecionado"></strong></div>
   </div>
   <div id="import-lote" hidden>
-    <div><label for="pflote">Categoria em lote</label><select id="pflote"></select></div>
+    <div><div id="pf-lote-titulo">Categoria em lote</div><div id="pflote" role="group" aria-labelledby="pf-lote-titulo"></div></div>
     <button type="button" id="pfaplicar">Aplicar aos selecionados</button>
   </div>
   <button type="button" class="link" id="pfv" hidden>Ver linhas lidas do PDF</button>
   <pre id="pfd" hidden style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto"></pre>
+  <p id="pf-categoria-status" role="status" hidden></p>
   <div id="pfl"></div>
   <div class="acts"><button type="button" id="pfx">Fechar</button><button type="button" class="ok" id="pfok" disabled>Importar</button></div>
   <button type="button" class="link" id="pfdesfazer" hidden>Desfazer a última importação neste aparelho</button>
@@ -1189,6 +1195,38 @@ function pfResumo() {
   ];
   $('#pfs').textContent = mensagens.filter(Boolean).join(' · ') + '.';
 }
+let categoriaLoteImportacao = '';
+function escolherCategoriaImportacao(categorias, valor, descricao, mudar, semCategoria) {
+  const menu = document.createElement('details');
+  menu.className = 'pf-categoria';
+  const resumo = document.createElement('summary');
+  const lista = document.createElement('div');
+  lista.className = 'pf-categoria-opcoes';
+  const opcoes = semCategoria ? [{ id: '', nome: 'Sem categoria' }, ...categorias] : categorias;
+  resumo.textContent = opcoes.find(c => c.id === valor)?.nome || (opcoes.length ? descricao : 'Nenhuma categoria disponível');
+  for (const cat of opcoes) {
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.textContent = cat.nome;
+    botao.setAttribute('aria-pressed', String(cat.id === valor));
+    botao.onclick = () => {
+      if (importando) return;
+      mudar(cat.id);
+      resumo.textContent = cat.nome;
+      for (const opcao of lista.children) opcao.setAttribute('aria-pressed', String(opcao === botao));
+      menu.open = false;
+      resumo.focus();
+    };
+    lista.append(botao);
+  }
+  if (!opcoes.length) {
+    const aviso = document.createElement('small');
+    aviso.textContent = 'Cadastre uma categoria na tela Categorias.';
+    lista.append(aviso);
+  }
+  menu.append(resumo, lista);
+  return menu;
+}
 function pfRender() {
   const box = $('#pfl'); box.textContent = '';
   const cAtual = $('#pftipo').value === 'pdf' && cartoes.find(x => x.id === $('#pfc').value);
@@ -1202,18 +1240,26 @@ function pfRender() {
     vl.onchange = () => { it.valor = parseValor(vl.value) || it.valor; vl.value = formatarCentavos(it.valor); pfResumo(); };
     l1.append(ck, dt, vl);
     const ds = document.createElement('input'); ds.maxLength = 120; ds.value = it.desc; ds.oninput = () => { it.desc = ds.value; };
-    const ct = document.createElement('select');
-    for (const [v, n] of [['', 'Sem categoria'], ...cats.filter(c => c.tipo === (it.tipo || 'saida') && !it.credito).map(c => [c.id, c.nome])]) { const o = document.createElement('option'); o.value = v; o.textContent = n; ct.append(o); }
-    ct.value = it.cat; ct.onchange = () => { it.cat = ct.value; };
-    w.append(l1, ds, ct);
+    w.append(l1, ds);
+    if (!it.credito) {
+      const categorias = cats.filter(c => c.tipo === (it.tipo || 'saida'));
+      const seletor = escolherCategoriaImportacao(categorias, it.cat || '', 'Categoria do lançamento',
+        id => { it.cat = id; }, true);
+      w.append(seletor);
+    }
     ds.setAttribute('aria-label', 'Descrição do lançamento');
     dt.setAttribute('aria-label', 'Data do lançamento');
     vl.setAttribute('aria-label', 'Valor do lançamento');
-    ct.setAttribute('aria-label', 'Categoria do lançamento');
     const nota = [it.tipo === 'entrada' ? 'Entrada' : it.tipo === 'saida' ? 'Saída' : '', it.finalCartao ? 'Cartão final ' + it.finalCartao : '', it.credito ? 'Crédito ou estorno: abate o valor da fatura.' : '', it.pt ? 'Parcela ' + it.pn + ' de ' + it.pt : '', it.semData ? 'Sem data na fatura: usei a data de fechamento.' : '', (cAtual && pfRef && it.data && cicloFatura(cAtual, it.data).ref !== pfRef) ? 'A data original cai em outra fatura. Vou registrar em ' + pfFech.split('-').reverse().slice(0, 2).join('/') + ' (fechamento) para entrar nesta fatura.' : '', it.dup ? 'Possível duplicidade · desmarcada para revisão.' : ''].filter(Boolean).join(' · ');
     if (nota) { const s = document.createElement('small'); s.style.color = it.dup ? 'var(--warn)' : 'var(--mut)'; s.textContent = nota; w.append(s); }
     box.append(w);
   });
+  const tipos = new Set(pfItens.filter(it => !it.credito).map(it => it.tipo || 'saida'));
+  const categorias = cats.filter(c => tipos.has(c.tipo)).map(c => ({
+    id: c.id, nome: tipos.size === 1 ? c.nome : c.nome + (c.tipo === 'entrada' ? ' · Entrada' : ' · Saída')
+  }));
+  $('#pflote').replaceChildren(escolherCategoriaImportacao(categorias, categoriaLoteImportacao,
+    'Escolher categoria', id => { categoriaLoteImportacao = id; }, false));
   pfResumo();
 }
 
@@ -1272,14 +1318,13 @@ function pfParse() {
       if (igual) { usados.add(igual.id); it.dup = true; it.on = false; }
     }
   }
-  const lote = $('#pflote');
-  lote.replaceChildren(new Option('Escolher categoria', ''));
-  for (const c of cats) lote.append(new Option(c.nome + (c.tipo === 'entrada' ? ' · Entrada' : ' · Saída'), c.id));
+  categoriaLoteImportacao = '';
   pfRender();
 }
 async function pfArquivo(f) {
   if (!f || importando) return;
   const revisao = ++revisaoImportacao;
+  $('#pf-categoria-status').hidden = true;
   const formato = $('#pftipo').value;
   pfVer = false; pfLinhas = null; pfItens = []; pfTotal = null; pfIgn = 0; arquivoImportacao = null;
   pfRender(); $('#pfs').textContent = 'Lendo o arquivo…';
@@ -1306,7 +1351,7 @@ async function pfArquivo(f) {
 function pfOcupado(ocupado) {
   importando = ocupado;
   for (const id of ['pftipo', 'pfa', 'pfc', 'pfm', 'pfcnta', 'pfx', 'pfdesfazer', 'pfaplicar', 'pflote']) $('#' + id).disabled = ocupado;
-  $('#pfl').inert = ocupado;
+  $('#pfl').inert = $('#pflote').inert = ocupado;
   pfResumo();
 }
 async function pfImportar() {
@@ -1367,14 +1412,19 @@ $('#pfdesfazer').onclick = async () => {
   finally { enviando = false; pfOcupado(false); await loadLans(); pfParse(); }
 };
 $('#pfaplicar').onclick = () => {
-  const cat = cats.find(c => c.id === $('#pflote').value);
-  if (!cat) return toast('Escolha uma categoria.');
+  const status = $('#pf-categoria-status');
+  status.hidden = false;
+  const cat = cats.find(c => c.id === categoriaLoteImportacao);
+  if (!cat) { status.textContent = 'Escolha a categoria que você quer aplicar.'; return; }
   const itens = pfItens.filter(i => i.on && !i.credito && (i.tipo || 'saida') === cat.tipo);
-  if (!itens.length) return toast('Nenhum lançamento selecionado compatível com essa categoria.');
-  itens.forEach(i => { i.cat = cat.id; }); pfRender();
-  toast('Categoria aplicada a ' + itens.length + (itens.length === 1 ? ' lançamento.' : ' lançamentos.'));
+  if (!itens.length) { status.textContent = 'Marque lançamentos compatíveis para aplicar a categoria.'; return; }
+  itens.forEach(i => { i.cat = cat.id; });
+  pfRender();
+  status.textContent = 'Categoria aplicada a ' + itens.length + (itens.length === 1 ? ' lançamento.' : ' lançamentos.');
 };
 function formatoImportacao() {
+  categoriaLoteImportacao = '';
+  $('#pf-categoria-status').hidden = true;
   revisaoImportacao++; arquivoImportacao = null; pfLinhas = null;
   pfItens = []; pfTotal = null; pfIgn = 0; pfVer = false;
   const formato = $('#pftipo').value, pdf = formato === 'pdf';
@@ -1394,6 +1444,10 @@ function abrirImportacao(formato = 'pdf') {
   $('#pftipo').value = formato;
   formatoImportacao();
   $('#dpf').showModal();
+  if (!cats.length && navigator.onLine) {
+    loadCats().then(() => { if ($('#dpf').open && !importando) pfRender(); });
+  }
+
 }
 $('#pftipo').onchange = formatoImportacao;
 $('#pfcnta').onchange = pfParse;
