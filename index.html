@@ -88,7 +88,7 @@ input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-ra
 .busca input{padding-left:38px}
 .fbtn{position:relative;flex:none;width:46px;border:1px solid var(--line);border-radius:10px;background:var(--card);display:grid;place-items:center;color:var(--ink)}
 .fbtn em{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:var(--pri);color:var(--onpri);font-size:.7rem;font-style:normal;display:grid;place-items:center;padding:0 4px}
-.chips{display:flex;gap:6px;margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .chips button{padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:.85rem}
 .chips button[aria-pressed=true]{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
 .sair{display:inline-flex;align-items:center;gap:6px}
@@ -251,6 +251,7 @@ body.oculto .hero .big.num{filter:blur(11px)}
   </div>
   <div class="chips" role="group" aria-label="Tipo de lançamento">
     <button type="button" data-ft="">Todos</button><button type="button" data-ft="entrada">Entradas</button><button type="button" data-ft="saida">Saídas</button>
+    <button type="button" id="somente-pendentes" aria-pressed="false">Pagamentos pendentes</button>
   </div>
   <p id="finfo" hidden style="margin:0 0 8px;font-size:.85rem;color:var(--mut)"></p>
   <div class="list" id="lista"></div>
@@ -510,12 +511,17 @@ const ico = (n, s = 20) => '<svg class="i" width="' + s + '" height="' + s + '" 
 const iconizar = () => document.querySelectorAll('[data-i]').forEach(e => { if (!e.firstChild || e.firstChild.nodeType !== 1 || e.firstChild.tagName !== 'svg') e.insertAdjacentHTML('afterbegin', ico(e.dataset.i, +e.dataset.s || 18)); });
 
 // filtros da lista de lançamentos
+let somentePendentes = false;
 const flt = { q: '', tipo: '', st: '', cat: '', cn: '', pg: '', cp: false, todos: false };
 const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const nFiltros = () => ['st', 'cat', 'cn', 'pg'].filter(k => flt[k]).length + (flt.cp ? 1 : 0) + (flt.todos ? 1 : 0);
 function passa(l) {
-  if (flt.tipo && l.tipo !== flt.tipo) return false;
-  if (flt.st && (flt.st === 'pago') !== (l.status === 'pago')) return false;
+  if (somentePendentes) {
+    if (l.tipo !== 'saida' || l.status === 'pago') return false;
+  } else {
+    if (flt.tipo && l.tipo !== flt.tipo) return false;
+    if (flt.st && (flt.st === 'pago') !== (l.status === 'pago')) return false;
+  }
   if (flt.cat && (flt.cat === '-' ? !!l.categoria_id : l.categoria_id !== flt.cat)) return false;
   if (flt.cn && l.conta_id !== flt.cn) return false;
   if (flt.pg && (flt.pg === 'conta' ? (l.cartao_id || l.fatura_de) : (l.cartao_id !== flt.pg && l.fatura_de !== flt.pg))) return false;
@@ -771,9 +777,10 @@ function render() {
   const pc = bs ? Math.round(fv / bs * 100) : null;
   fl.hidden = !fv;
   if (fv) fl.textContent = 'Faturas do mês: ' + fmt(fv) + (pc === null ? ' · lance suas entradas para ver o percentual' : ' (' + pc + '% ' + ori + ') · ' + (pc <= 30 ? 'saudável' : pc <= 60 ? 'atenção' : pc < 80 ? 'alto' : 'crítico'));
-  document.querySelectorAll('.chips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.ft === flt.tipo));
+  document.querySelectorAll('.chips [data-ft]').forEach(b => b.setAttribute('aria-pressed', !somentePendentes && b.dataset.ft === flt.tipo));
+  $('#somente-pendentes').setAttribute('aria-pressed', somentePendentes);
   const nf = nFiltros(), em = $('#fcount'); em.hidden = !nf; em.textContent = nf;
-  const filtrando = !!(flt.q || flt.tipo || nf), fi = $('#finfo'); fi.hidden = !filtrando;
+  const filtrando = !!(somentePendentes || flt.q || flt.tipo || nf), fi = $('#finfo'); fi.hidden = !filtrando;
   if (filtrando) fi.textContent = ML.length + (ML.length === 1 ? ' lançamento' : ' lançamentos') + (flt.todos ? ' em todos os meses' : ' neste mês') + ' com os filtros atuais' + (ML.length > 300 ? ' (mostrando os primeiros 300 por data)' : '') + '.';
   const nome = id => cats.find(c => c.id === id)?.nome || 'Sem categoria';
   const box = $('#lista'); box.textContent = '';
@@ -1996,7 +2003,10 @@ $('#pfv').onclick = () => { pfVer = !pfVer; pfResumo(); };
 $('#pfx').onclick = () => $('#dpf').close();
 $('#pfok').onclick = pfImportar;
 $('#fq').oninput = e => { flt.q = e.target.value; render(); };
-document.querySelectorAll('.chips button').forEach(b => b.onclick = () => { flt.tipo = b.dataset.ft; render(); });
+document.querySelectorAll('.chips [data-ft]').forEach(b => {
+  b.onclick = () => { somentePendentes = false; flt.tipo = b.dataset.ft; render(); };
+});
+$('#somente-pendentes').onclick = () => { somentePendentes = !somentePendentes; render(); };
 $('#fbtn').onclick = () => { preencherFiltros(); $('#dfl').showModal(); };
 $('#fst').onchange = () => { flt.st = $('#fst').value; render(); };
 $('#fcat').onchange = () => { flt.cat = $('#fcat').value; render(); };
@@ -2004,7 +2014,7 @@ $('#fcn').onchange = () => { flt.cn = $('#fcn').value; render(); };
 $('#fpg').onchange = () => { flt.pg = $('#fpg').value; render(); };
 $('#fcp').onchange = () => { flt.cp = $('#fcp').checked; render(); };
 $('#ftd').onchange = () => { flt.todos = $('#ftd').checked; render(); };
-$('#flimpa').onclick = () => { Object.assign(flt, { q: '', tipo: '', st: '', cat: '', cn: '', pg: '', cp: false, todos: false }); $('#fq').value = ''; preencherFiltros(); render(); };
+$('#flimpa').onclick = () => { somentePendentes = false; Object.assign(flt, { q: '', tipo: '', st: '', cat: '', cn: '', pg: '', cp: false, todos: false }); $('#fq').value = ''; preencherFiltros(); render(); };
 $('#ffecha').onclick = () => $('#dfl').close();
 $('#bcat2').onclick = () => { ctTipo = 'saida'; editarCat(null); listarCat(); $('#dct').showModal(); };
 $('#ctfechar').onclick = () => $('#dct').close();
