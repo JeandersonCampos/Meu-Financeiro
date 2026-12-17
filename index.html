@@ -1093,10 +1093,15 @@ function valorDe(s) { return parseValor(s.replace(/R\$|-|\s/g, '')); }
 const RE_D1 = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s+(.*)$/;
 const RE_D2 = /^(\d{1,2})\s+(?:de\s+)?(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?(?:\s+(?:de\s+)?(\d{4}))?\s+(.*)$/i;
 function dataFechamento(L, vencMes, c) {
-  for (const l of L) { const m = l.match(/fechamento(?:\s+desta fatura)?[^0-9]{0,20}(\d{2})\/(\d{2})\/(\d{4})/i); if (m) return m[3] + '-' + m[2] + '-' + m[1]; }
+  for (const linha of L) {
+    const data = linha.match(/fechamento(?:\s+desta fatura)?[^0-9]{0,20}(\d{2})\/(\d{2})\/(\d{4})/i);
+    if (!data) continue;
+    const fechamento = data[3] + '-' + data[2] + '-' + data[1];
+    if (!c || cicloFatura(c, fechamento).venc.startsWith(vencMes + '-')) return fechamento;
+  }
   if (!c) return vencMes + '-01';
   const ref = c.dia_vencimento > c.dia_fechamento ? vencMes : addMes(vencMes, -1);
-  return ref + '-' + pad(Math.min(c.dia_fechamento, new Date(+ref.slice(0, 4), +ref.slice(5, 7), 0).getDate()));
+  return dataMais(ref + '-' + pad(c.dia_fechamento), 0);
 }
 function parseFatura(L, vencMes, cartaoId, dataFech) {
   const linhas = L.map(normalizarLinhaFatura);
