@@ -411,6 +411,7 @@ body.oculto .hero .big.num{filter:blur(11px)}
   </div>
   <label for="pfa">Arquivo</label><input id="pfa" type="file" accept=".pdf,application/pdf">
   <p id="pfs" role="status"></p>
+  <p id="pf-resultado" role="status" hidden></p>
   <div id="import-totais" hidden>
     <div><small>Total no arquivo</small><strong id="pfarquivo"></strong></div>
     <div><small>Total reconhecido</small><strong id="pflido"></strong></div>
@@ -1340,6 +1341,7 @@ function pfParse() {
 async function pfArquivo(f) {
   if (!f || importando) return;
   const revisao = ++revisaoImportacao;
+  $('#pf-resultado').hidden = true;
   $('#pf-categoria-status').hidden = true;
   const formato = $('#pftipo').value;
   pfVer = false; pfLinhas = null; pfItens = []; pfTotal = null; pfIgn = 0; arquivoImportacao = null;
@@ -1389,6 +1391,9 @@ async function pfImportar() {
   pfOcupado(true);
   const chave = chaveUltimaImportacao();
   const salvos = [];
+  let pendentesEnvio = 0, falha = null;
+  const resultado = $('#pf-resultado');
+  resultado.hidden = true;
   try {
     for (let i = 0; i < rows.length; i += 200) {
       if (usuario !== uid) throw new Error('A sessão mudou.');
@@ -1397,17 +1402,31 @@ async function pfImportar() {
       if (error) {
         if (navigator.onLine && !ehRede(error)) throw error;
         lote.forEach(queue);
+        pendentesEnvio += lote.length;
       }
       salvos.push(...lote.map(r => r.id));
       guardaLS(chave, JSON.stringify(salvos));
       selecionados.slice(i, i + lote.length).forEach(it => { it.on = false; it.dup = true; });
     }
-    toast(salvos.length + (salvos.length === 1 ? ' lançamento importado.' : ' lançamentos importados.'));
   } catch (e) {
-    toast((salvos.length ? salvos.length + ' importados. ' : '') + 'Falha ao importar: ' + e.message);
+    falha = e;
   } finally {
-    pfOcupado(false); pfRender(); await loadLans();
+    pfOcupado(false);
   }
+  if (usuario !== uid) return;
+  if (falha) {
+    pfRender();
+    resultado.textContent = (salvos.length ? salvos.length + ' lançamento(s) salvo(s). ' : '') +
+      'Falha ao importar o restante: ' + falha.message;
+    resultado.hidden = false;
+  } else {
+    mes = pdf ? $('#pfm').value : rows[0].data.slice(0, 7);
+    $('#dpf').close();
+    let aviso = salvos.length + (salvos.length === 1 ? ' lançamento importado.' : ' lançamentos importados.');
+    if (pendentesEnvio) aviso += ' Aguardando envio: ' + pendentesEnvio + '.';
+    toast(aviso);
+  }
+  if (salvos.length) await loadLans();
 }
 $('#pfdesfazer').onclick = async () => {
   if (importando || enviando || !navigator.onLine) return toast('Conecte-se e aguarde a sincronização para desfazer.');
@@ -1439,6 +1458,7 @@ $('#pfaplicar').onclick = () => {
   status.textContent = 'Categoria aplicada a ' + itens.length + (itens.length === 1 ? ' lançamento.' : ' lançamentos.');
 };
 function formatoImportacao() {
+  $('#pf-resultado').hidden = true;
   categoriaLoteImportacao = '';
   $('#pf-categoria-status').hidden = true;
   revisaoImportacao++; arquivoImportacao = null; pfLinhas = null;
