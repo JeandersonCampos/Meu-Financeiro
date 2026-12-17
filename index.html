@@ -1106,7 +1106,7 @@ function parseFatura(L, vencMes, cartaoId, dataFech) {
     '$1\n'
   ).split('\n') : [l]);
   let finalCartao = '', totalPan = 0;
-  const conciliados = new Set(), existentes = todas();
+  const conciliados = new Set(), existentes = todas(), compras = [];
   const [vy, vm] = vencMes.split('-').map(Number), itens = []; let ign = 0, tg = 0, tf = 0, cred = 0;
   const tirarParcela = d => {
     const pm = d.match(/\(?\b(?:parc(?:ela)?\.?\s*)?(\d{1,3})\s*(?:\/|de)\s*(\d{1,3})\)?\s*$/i) || d.match(/parc(?:ela)?\.?\s*(\d{1,3})\s*(?:\/|de)\s*(\d{1,3})/i) || d.match(/\b(\d{1,3})\s+de\s+(\d{1,3})\b/i);
@@ -1156,15 +1156,31 @@ function parseFatura(L, vencMes, cartaoId, dataFech) {
     let v = resto.match(RE_VALOR);
     if (!v && L[i + 1] && !RE_D1.test(L[i + 1]) && !RE_D2.test(L[i + 1])) { resto += ' ' + L[i + 1]; v = resto.match(RE_VALOR); }
     if (!v) continue;
-    const credito = /^-|-\s?R?\$/.test(v[1].trim()) || /CR|C/i.test((v[2] || '').trim());
+    const negativo = v[1].includes('-');
+    const marcador = (v[2] || '').trim().toUpperCase();
     const desc = resto.replace(RE_VALOR, '').replace(/R\$\s*$/, '').replace(/^[•*·]{2,}\s*\d{4}\s+/, '').trim(), valor = valorDe(v[1]);
     if (!valor) continue;
     const ehPag = /pagamento|pgto|obrigado|anterior|total|saldo|limite|vencimento|fechamento|m[ií]nimo/i.test(desc);
-    if (ehPag || (!credito && RE_PULAR.test(desc))) { ign++; continue; }
+    const creditoExplicito = /^(CR|C)$/.test(marcador) || /^(estorno|reembolso|cr[eé]dito|desconto)\b/i.test(desc);
+    const sinalAmbiguo = !marcador && !creditoExplicito;
+    if (ehPag || (!negativo && !creditoExplicito && RE_PULAR.test(desc))) { ign++; continue; }
     const ano = y ?? (mo > vm ? vy - 1 : vy), data = ano + '-' + pad(mo) + '-' + pad(Math.min(d, new Date(ano, mo, 0).getDate()));
-    novo(data, desc, valor, credito ? { credito: true } : undefined);
+    compras.push({ data, desc, valor, negativo, creditoExplicito, sinalAmbiguo, finalCartao });
   }
-  return { itens, ign, total: tg || totalPan || tf, cred };
+  const total = tg || totalPan || tf;
+  const ehCredito = (compra, inverter = false) => compra.creditoExplicito ||
+    (compra.sinalAmbiguo && (inverter ? !compra.negativo : compra.negativo));
+  const somaCompras = inverter => compras.reduce((soma, compra) =>
+    soma + (ehCredito(compra, inverter) ? -compra.valor : compra.valor), 0);
+  // Algumas faturas apresentam compras com sinal negativo. Confirma pelo total do PDF.
+  const taxas = itens.reduce((soma, item) => soma + item.valor, 0);
+  const inverter = total > 0 && somaCompras(false) + taxas < 0 &&
+    somaCompras(true) + taxas === total;
+  for (const compra of compras) {
+    finalCartao = compra.finalCartao;
+    novo(compra.data, compra.desc, compra.valor, ehCredito(compra, inverter) ? { credito: true } : undefined);
+  }
+  return { itens, ign, total, cred };
 }
 let importando = false, arquivoImportacao = null, revisaoImportacao = 0;
 const chaveUltimaImportacao = () => key('ultimaImportacao');
